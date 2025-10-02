@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 17:13:37",
+    "extraction_date": "2025-10-02 17:16:55",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -75,6 +75,33 @@
     "roic_5y_avg": {
       "value": 22.65,
       "source": "calculated.5y_average_roic",
+      "extraction_status": "extracted"
+    },
+    "share_buyback_5y": {
+      "value": [
+        {
+          "date": "2025-06-30",
+          "value": 18420000000
+        },
+        {
+          "date": "2024-06-30",
+          "value": 17254000000
+        },
+        {
+          "date": "2023-06-30",
+          "value": 22245000000
+        },
+        {
+          "date": "2022-06-30",
+          "value": 32696000000
+        },
+        {
+          "date": "2021-06-30",
+          "value": 27385000000
+        }
+      ],
+      "source": "sec_xbrl.PaymentsForRepurchaseOfCommonStock",
+      "unit": "USD",
       "extraction_status": "extracted"
     }
   },
@@ -238,6 +265,13 @@
       "source": "calculated.market_cap_plus_debt_minus_liquidity",
       "unit": "USD",
       "extraction_status": "extracted"
+    },
+    "earnings_consistency_cv": {
+      "value": 17.86,
+      "source": "calculated.coefficient_of_variation_net_income",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Lower is better (more consistent)"
     }
   },
   "ch4_market_sentiment": {

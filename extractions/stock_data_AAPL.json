@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 17:12:08",
+    "extraction_date": "2025-10-02 17:16:43",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -62,7 +62,7 @@
       "reason": "WARNING: Extracted via Gemini - verify manually"
     },
     "cfo_name": {
-      "value": "I am unable to extract the CFO name from the provided text.",
+      "value": "Luca Maestri",
       "source": "sec_def14a.CIK0000320193",
       "extraction_status": "extracted",
       "reason": "WARNING: Extracted via Gemini - verify manually"
@@ -75,6 +75,60 @@
     "roic_5y_avg": {
       "value": 74.57,
       "source": "calculated.5y_average_roic",
+      "extraction_status": "extracted"
+    },
+    "share_buyback_5y": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "value": 94949000000
+        },
+        {
+          "date": "2023-09-30",
+          "value": 77550000000
+        },
+        {
+          "date": "2022-09-24",
+          "value": 89402000000
+        },
+        {
+          "date": "2021-09-25",
+          "value": 85971000000
+        },
+        {
+          "date": "2020-09-26",
+          "value": 72358000000
+        }
+      ],
+      "source": "sec_xbrl.PaymentsForRepurchaseOfCommonStock",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "dividend_paid_5y": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "value": 15234000000
+        },
+        {
+          "date": "2023-09-30",
+          "value": 15025000000
+        },
+        {
+          "date": "2022-09-24",
+          "value": 14841000000
+        },
+        {
+          "date": "2021-09-25",
+          "value": 14467000000
+        },
+        {
+          "date": "2020-09-26",
+          "value": 14081000000
+        }
+      ],
+      "source": "sec_xbrl.PaymentsOfDividends",
+      "unit": "USD",
       "extraction_status": "extracted"
     }
   },
@@ -239,6 +293,51 @@
       "source": "calculated.market_cap_plus_debt_minus_liquidity",
       "unit": "USD",
       "extraction_status": "extracted"
+    },
+    "dividend_per_share_5y": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "value": 0.99,
+          "total": 15234000000
+        },
+        {
+          "date": "2023-09-30",
+          "value": 0.95,
+          "total": 15025000000
+        },
+        {
+          "date": "2022-09-24",
+          "value": 0.92,
+          "total": 14841000000
+        },
+        {
+          "date": "2021-09-25",
+          "value": 0.87,
+          "total": 14467000000
+        },
+        {
+          "date": "2020-09-26",
+          "value": 0.81,
+          "total": 14081000000
+        }
+      ],
+      "source": "calculated.PaymentsOfDividends / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "dividend_growth_5y_cagr": {
+      "value": 5.14,
+      "source": "calculated.from_dividend_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "earnings_consistency_cv": {
+      "value": 17.73,
+      "source": "calculated.coefficient_of_variation_net_income",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Lower is better (more consistent)"
     }
   },
   "ch4_market_sentiment": {
@@ -381,7 +480,7 @@
         },
         {
           "gate": "Leadership identified",
-          "details": "CEO: Tim Cook, CFO: I am unable to extract the CFO name from the provided text."
+          "details": "CEO: Tim Cook, CFO: Luca Maestri"
         },
         {
           "gate": "EV Bridge COMPLETE",

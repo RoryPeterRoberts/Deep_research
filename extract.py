@@ -965,6 +965,107 @@ def extract_stock_data(ticker):
                 data['ch2_management']['roic_5y_avg']['source'] = 'calculated.5y_average_roic'
                 log(f"Calculated 5Y Avg ROIC: {avg_roic:.2f}%")
 
+        # Tasks 3.6-3.7: Dividend History and Growth
+        dividend_series = get_fact_series(sec_facts, 'PaymentsOfDividends', 5)
+
+        if dividend_series and len(dividend_series) >= 2:
+            # Dividends are cash outflows, stored as positive in XBRL
+            # Convert to absolute values and create series
+            div_series = []
+            for div_entry in dividend_series:
+                # Get shares outstanding for the same period to calculate per-share
+                shares = get_fact_for_period(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic', div_entry['date'])
+                if shares and shares > 0:
+                    div_per_share = abs(div_entry['value']) / shares
+                    div_series.append({
+                        'date': div_entry['date'],
+                        'value': round(div_per_share, 2),
+                        'total': abs(div_entry['value'])
+                    })
+
+            if div_series:
+                # Task 3.6: Dividend per share history
+                data['ch3_financials']['dividend_per_share_5y'] = {
+                    'value': div_series,
+                    'source': 'calculated.PaymentsOfDividends / SharesOutstanding',
+                    'unit': 'USD_per_share',
+                    'extraction_status': 'extracted'
+                }
+                log(f"Calculated Dividend per share 5Y series: {len(div_series)} periods")
+
+                # Task 3.7: Dividend growth rate (CAGR)
+                if len(div_series) >= 2:
+                    oldest_div = div_series[-1]['value']
+                    newest_div = div_series[0]['value']
+                    num_years = len(div_series) - 1
+
+                    if oldest_div > 0 and newest_div > 0:
+                        div_cagr = (pow(newest_div / oldest_div, 1 / num_years) - 1) * 100
+                        data['ch3_financials']['dividend_growth_5y_cagr'] = {
+                            'value': round(div_cagr, 2),
+                            'source': 'calculated.from_dividend_series',
+                            'unit': 'percentage',
+                            'extraction_status': 'extracted'
+                        }
+                        log(f"Calculated Dividend 5Y CAGR: {div_cagr:.2f}%")
+
+        # Task 2.8: Share Buyback History
+        buyback_series = get_fact_series(sec_facts, 'PaymentsForRepurchaseOfCommonStock', 5)
+
+        if buyback_series:
+            # Store buyback history (cash outflows for buybacks)
+            buyback_data = []
+            for bb_entry in buyback_series:
+                buyback_data.append({
+                    'date': bb_entry['date'],
+                    'value': abs(bb_entry['value'])  # Make positive for clarity
+                })
+
+            data['ch2_management']['share_buyback_5y'] = {
+                'value': buyback_data,
+                'source': 'sec_xbrl.PaymentsForRepurchaseOfCommonStock',
+                'unit': 'USD',
+                'extraction_status': 'extracted'
+            }
+            log(f"Extracted share buyback 5Y series: {len(buyback_data)} periods")
+
+        # Task 2.9: Dividend History (total payments already captured above)
+        if dividend_series:
+            div_total_data = []
+            for div_entry in dividend_series:
+                div_total_data.append({
+                    'date': div_entry['date'],
+                    'value': abs(div_entry['value'])
+                })
+
+            data['ch2_management']['dividend_paid_5y'] = {
+                'value': div_total_data,
+                'source': 'sec_xbrl.PaymentsOfDividends',
+                'unit': 'USD',
+                'extraction_status': 'extracted'
+            }
+            log(f"Extracted dividend payment 5Y series: {len(div_total_data)} periods")
+
+        # Task 3.3: Earnings Consistency (Coefficient of Variation)
+        if net_income_series and len(net_income_series) >= 3:
+            # Calculate mean and standard deviation
+            earnings_values = [e['value'] for e in net_income_series]
+            mean_earnings = sum(earnings_values) / len(earnings_values)
+
+            if mean_earnings != 0:
+                variance = sum((x - mean_earnings) ** 2 for x in earnings_values) / len(earnings_values)
+                std_dev = variance ** 0.5
+                coeff_variation = (std_dev / abs(mean_earnings)) * 100
+
+                data['ch3_financials']['earnings_consistency_cv'] = {
+                    'value': round(coeff_variation, 2),
+                    'source': 'calculated.coefficient_of_variation_net_income',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted',
+                    'interpretation': 'Lower is better (more consistent)'
+                }
+                log(f"Calculated Earnings Consistency CV: {coeff_variation:.2f}% (lower = more consistent)")
+
     # ========================================================================
     # CHAPTER 4: MARKET SENTIMENT
     # ========================================================================
