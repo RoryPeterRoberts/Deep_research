@@ -78,6 +78,7 @@
 - [x] **Enhancement**: Asset Turnover - COMPLETED: Revenue / Total Assets
 - [x] **Enhancement**: Working Capital - COMPLETED: Current Assets - Current Liabilities
 - [x] **Enhancement**: Interest Coverage Ratio - COMPLETED: EBIT / Interest Expense
+- [x] **Enhancement**: Dividend Yield - COMPLETED: Annual Dividend / Current Price
 
 ---
 
@@ -2112,3 +2113,119 @@ if fcf_series and len(fcf_series) >= 2:
 - 1 task requires complex analysis (Ch2)
 
 **Recommended Next**: Tackle News API integration (Ch4.1, 4.2) - highest ROI among unblocked tasks
+
+---
+
+### Session 15 - Dividend Yield Enhancement
+**Date**: 2025-10-02
+**Completed Tasks**: 1 enhancement (Dividend Yield)
+**Time**: ~5 minutes
+
+#### Tasks Completed:
+1. ✅ **Enhancement** - Dividend Yield Calculation
+   - Implementation: Annual Dividend per Share / Current Stock Price × 100
+   - Formula: `dividend_yield = (latest_annual_dividend / current_price) * 100`
+   - Location: `extract.py` lines 1586-1598
+   - Graceful handling: Only calculates if company pays dividends
+   - AAPL: 0.39% dividend yield ($0.99 annual dividend / $255.45 price)
+   - MSFT: null (no dividend payments in XBRL data)
+   - AMZN: null (no dividend payments)
+
+#### Implementation Details:
+
+```python
+# Enhancement: Dividend Yield (annual dividend per share / current price)
+div_series = data['ch3_financials'].get('dividend_per_share_5y', {}).get('value')
+if div_series and len(div_series) > 0 and price:
+    latest_annual_dividend = div_series[0].get('value', 0)
+    if latest_annual_dividend > 0:
+        dividend_yield = (latest_annual_dividend / float(price)) * 100
+        data['ch3_financials']['dividend_yield'] = {
+            'value': round(dividend_yield, 2),
+            'source': 'calculated.annual_dividend / current_price',
+            'unit': 'percentage',
+            'extraction_status': 'extracted'
+        }
+        log(f"Calculated Dividend Yield: {dividend_yield:.2f}%")
+```
+
+#### Validation Results:
+
+**AAPL Dividend Yield:**
+- **Annual Dividend**: $0.99 per share (from 2024 10-K)
+- **Current Price**: $255.45
+- **Dividend Yield**: 0.39%
+- **Interpretation**: Low yield typical for growth-oriented tech stock
+
+**MSFT Dividend Yield:**
+- **Result**: null
+- **Reason**: No PaymentsOfDividends in XBRL data
+- **Note**: MSFT may pay dividends, but not captured in our current extraction
+
+**AMZN Dividend Yield:**
+- **Result**: null
+- **Reason**: Amazon does not pay dividends
+- **Interpretation**: Reinvests all profits into growth
+
+#### Technical Details:
+- **Placement**: Calculated in Ch4 section after current price is fetched
+- **Data Source**: Uses dividend_per_share_5y series from Ch3
+- **Fallback**: Gracefully returns null if no dividend data available
+- **Precision**: Rounded to 2 decimal places
+- **Unit**: Percentage (e.g., 0.39% not 0.0039)
+
+#### Key Insights:
+- **Dividend yield is investor-critical metric**: Shows income return independent of price appreciation
+- **AAPL low yield (0.39%)**: Reflects stock appreciation focus over income distribution
+- **Tech companies**: Generally have low dividend yields or no dividends (growth > income)
+- **Missing MSFT dividends**: XBRL extraction may need enhancement (MSFT does pay dividends)
+- **Calculation timing**: Must happen after price fetch in Ch4, but uses Ch3 dividend data
+
+#### Known Limitations:
+1. **MSFT dividend missing**: May need to extract from different XBRL tag or use AlphaVantage
+2. **TTM vs Annual**: Uses latest annual dividend, not trailing 12 months
+3. **Dividend frequency**: Doesn't distinguish quarterly vs annual dividends
+4. **Special dividends**: Treats all dividends equally (no special dividend handling)
+5. **Yield type**: Only calculates trailing yield, not forward yield
+
+#### Potential Improvements:
+1. **TTM dividend**: Sum last 4 quarters for more current yield
+2. **Forward yield**: Use announced dividend rate × frequency
+3. **AlphaVantage fallback**: If XBRL dividend missing, try AV DividendYield field
+4. **Dividend payout ratio**: Add EPS to calculate dividend / earnings %
+5. **Yield comparison**: Compare to sector average or 10-year treasury
+
+#### Value Added:
+- **Income investor focus**: Dividend yield is primary metric for income-seeking investors
+- **Total return context**: Helps calculate total return (price appreciation + dividend yield)
+- **Valuation signal**: High yield can indicate value or distress depending on context
+- **Comparison metric**: Enables comparison across dividend-paying stocks
+- **Report completeness**: Adds key metric for dividend analysis section
+
+#### Industry Benchmarks:
+**Dividend Yield Ranges:**
+- **Growth Tech**: 0-1% (AAPL 0.39% typical)
+- **Mature Tech**: 1-3% (MSFT should be ~0.7-1.0%)
+- **Utilities**: 3-6% (high dividend focus)
+- **REITs**: 4-8% (required by law to distribute)
+- **High Yield**: >6% (caution: potential distress)
+
+#### Files Modified:
+1. `extract.py`: Added dividend yield calculation (lines 1586-1598)
+2. `TASKS.md`: Added dividend yield to enhancement list
+
+#### Progress Impact:
+- No requirement count change (this is an enhancement)
+- Added valuable metric for investor decision-making
+- Enhanced Ch3 Financial Analysis section
+- Total enhancements: 9 (ROA, ROE, Quick Ratio, Book Value, P/B, Asset Turnover, Working Capital, Interest Coverage, Dividend Yield)
+
+#### Next Session Priority:
+Same as Session 14:
+- **Ch4 Tasks 4.1-4.2**: News API integration + sentiment analysis (2 tasks, practical)
+- **Ch1 Tasks 1.1-1.4, 1.7-1.8**: 10-K Item 1/7 parsing (6 tasks, blocked by iXBRL)
+- **Ch5 Tasks 5.1-5.3**: Form 4 and 13F parsing (3 tasks, complex)
+- **Ch6 Tasks 6.1-6.2**: 10-K Item 1A risk factors (2 tasks, blocked by iXBRL)
+- **Ch2 Tasks 2.2-2.5, 2.7**: Complex management analysis (5 tasks)
+
+**Recommended Next**: News API integration remains highest ROI among unblocked tasks

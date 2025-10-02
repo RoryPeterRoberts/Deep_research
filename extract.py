@@ -1360,6 +1360,9 @@ def extract_stock_data(ticker):
                         }
                         log(f"Calculated Dividend 5Y CAGR: {div_cagr:.2f}%")
 
+                # Enhancement: Calculate Dividend Yield (annual dividend / current price)
+                # Note: Current price fetched later in Ch4, so we'll calculate yield there
+
         # Task 2.8: Share Buyback History
         buyback_series = get_fact_series(sec_facts, 'PaymentsForRepurchaseOfCommonStock', 5)
 
@@ -1579,6 +1582,20 @@ def extract_stock_data(ticker):
                 'extraction_status': 'extracted'
             }
             log(f"Calculated Price-to-Book Ratio: {pb_ratio:.2f}")
+
+        # Enhancement: Dividend Yield (annual dividend per share / current price)
+        div_series = data['ch3_financials'].get('dividend_per_share_5y', {}).get('value')
+        if div_series and len(div_series) > 0 and price:
+            latest_annual_dividend = div_series[0].get('value', 0)
+            if latest_annual_dividend > 0:
+                dividend_yield = (latest_annual_dividend / float(price)) * 100
+                data['ch3_financials']['dividend_yield'] = {
+                    'value': round(dividend_yield, 2),
+                    'source': 'calculated.annual_dividend / current_price',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted'
+                }
+                log(f"Calculated Dividend Yield: {dividend_yield:.2f}%")
 
     if av_overview:
         data['ch4_market_sentiment']['analyst_target_price']['value'] = av_overview.get('AnalystTargetPrice')

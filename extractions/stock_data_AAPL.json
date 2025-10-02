@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 19:21:56",
+    "extraction_date": "2025-10-02 19:26:06",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -560,6 +560,12 @@
       "value": 58.19,
       "source": "calculated.current_price / book_value_per_share",
       "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "dividend_yield": {
+      "value": 0.39,
+      "source": "calculated.annual_dividend / current_price",
+      "unit": "percentage",
       "extraction_status": "extracted"
     }
   },

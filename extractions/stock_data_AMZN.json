@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AMZN",
-    "extraction_date": "2025-10-02 18:45:56",
+    "extraction_date": "2025-10-02 19:26:13",
     "cik": "0001018724"
   },
   "data_sources": {
@@ -349,10 +349,11 @@
       "extraction_status": "extracted"
     },
     "asset_turnover": {
-      "value": 0.47,
-      "source": "calculated.Revenue / Assets",
+      "value": 0.56,
+      "source": "calculated.Revenue / AverageAssets",
       "unit": "ratio",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "notes": "Uses average of beginning and ending period assets"
     },
     "working_capital": {
       "value": 4499000000,
@@ -462,22 +463,39 @@
       "extraction_status": "pending"
     },
     "strengths": {
-      "value": [],
-      "source": "synthesized.from_description_and_metrics",
-      "extraction_status": "weak",
-      "reason": "Not extracted from filings, just keyword matching"
+      "value": [
+        "Strong return on equity (21.2%) demonstrates efficient use of shareholder capital",
+        "High return on invested capital (18.1%) indicates competitive advantages and pricing power",
+        "Premium gross margins (51.8%) reflect strong brand value and operational efficiency",
+        "Consistent revenue growth (13.4% CAGR over 5 years) demonstrates market demand",
+        "Excellent interest coverage (121.9x) indicates low financial risk",
+        "Large market capitalization provides stability and access to capital markets"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
     },
     "weaknesses": {
-      "value": [],
+      "value": [
+        "Company faces typical industry competitive pressures"
+      ],
       "source": "synthesized.from_financial_metrics",
-      "extraction_status": "weak",
-      "reason": "Generic synthesis, not company-specific"
+      "extraction_status": "extracted"
     },
     "opportunities": {
-      "value": [],
-      "source": "synthesized.from_description",
-      "extraction_status": "weak",
-      "reason": "Generic synthesis, not company-specific"
+      "value": [
+        "Premium margins combined with revenue growth enable investment in new markets",
+        "Conservative capital structure allows flexibility for strategic debt financing",
+        "Market leadership position enables expansion into adjacent markets"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "threats": {
+      "value": [
+        "Company exposed to typical industry cyclicality and competitive dynamics"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
     }
   },
   "ch7_valuation_conclusion": {
