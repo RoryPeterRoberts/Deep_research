@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 17:25:04",
+    "extraction_date": "2025-10-02 17:31:16",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -52,6 +52,40 @@
       "value": "NASDAQ",
       "source": "alphavantage_overview.Exchange",
       "extraction_status": "extracted"
+    },
+    "operating_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2025-06-30",
+          "operating_margin": 45.62
+        },
+        {
+          "date": "2024-06-30",
+          "operating_margin": 44.64
+        },
+        {
+          "date": "2023-06-30",
+          "operating_margin": 41.77
+        },
+        {
+          "date": "2022-06-30",
+          "operating_margin": 42.06
+        },
+        {
+          "date": "2021-06-30",
+          "operating_margin": 41.59
+        }
+      ],
+      "source": "calculated.from_revenue_and_oi_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_trend_direction": {
+      "value": 4.03,
+      "source": "calculated.om_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
     }
   },
   "ch2_management": {

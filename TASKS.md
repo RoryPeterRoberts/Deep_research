@@ -2,19 +2,20 @@
 
 **Goal**: Complete all data requirements from `prompt.txt` for any US stock
 
-**Current Completion**: 50% (32/64 requirements) ⬆️ +17 completed across 3 sessions
+**Current Completion**: 52% (33/64 requirements) ⬆️ +1 this session, +18 total
 
 🎉 **MILESTONE: Phase 1 (Core Financials) COMPLETE!**
 
 ---
 
-## CH1: Business Analysis (4/12 complete)
+## CH1: Business Analysis (5/12 complete)
 
 ### ✅ Complete
 - [x] Business model & revenue streams
 - [x] Key products/services
 - [x] Market position & scale
 - [x] Primary value proposition
+- [x] **Task 1.6**: Calculate cost advantages from margin trends (5-year gross/operating margin analysis) - COMPLETED
 
 ### 🔴 Missing
 - [ ] **Task 1.1**: Extract market trends & growth potential from 10-K Item 7 (MD&A)
@@ -22,7 +23,6 @@
 - [ ] **Task 1.3**: Extract regulatory environment from 10-K Item 1
 - [ ] **Task 1.4**: Extract barriers to entry from 10-K Item 1
 - [ ] **Task 1.5**: Analyze brand strength (qualitative from description + market share data)
-- [ ] **Task 1.6**: Calculate cost advantages from margin trends (5-year gross/operating margin analysis)
 - [ ] **Task 1.7**: Identify network effects/switching costs from 10-K Item 1
 - [ ] **Task 1.8**: Extract unique assets/capabilities from 10-K Item 1
 
@@ -89,10 +89,11 @@
 
 ---
 
-## CH5: Ownership Structure (1/4 complete)
+## CH5: Ownership Structure (2/4 complete)
 
 ### ✅ Complete
 - [x] Insider ownership %
+- [x] **Task 5.4**: Extract institutional ownership % (already in AlphaVantage) - VERIFIED COMPLETE
 
 ### ⚠️ Partial
 - [ ] **Task 5.1**: Parse Form 4 for insider transaction dollar amounts (not just counts)
@@ -100,7 +101,6 @@
 ### 🔴 Missing
 - [ ] **Task 5.2**: Implement SEC 13F parser for top 10 institutional holders
 - [ ] **Task 5.3**: Calculate ownership concentration (Herfindahl index from 13F data)
-- [ ] **Task 5.4**: Extract institutional ownership % (already in AlphaVantage - fix extraction)
 
 ---
 
@@ -434,3 +434,77 @@
   - Crisis response, communication analysis
 - **Phase 4: Ownership & Sentiment** (3 tasks)
   - 13F parser, news sentiment, FINRA short interest
+
+---
+
+### Session 4 - Margin Trend Analysis
+**Date**: 2025-10-02
+**Completed Tasks**: 2/58 (Task 1.6 + Task 5.4 verification)
+**Time**: ~15 minutes
+
+#### Tasks Completed:
+1. ✅ **Task 1.6** - Margin Trend Analysis (5Y Gross & Operating Margins)
+   - Implementation: Extract 5-year gross margin and operating margin series
+   - Calculate margin expansion/contraction over 5 years (in percentage points)
+   - Location: `extract.py` line ~869-944
+   - Tested on AAPL:
+     - Gross Margin: 38.23% (2020) → 46.21% (2024) = +7.98pp expansion
+     - Operating Margin: Similar expansion of +7.36pp
+   - Tested on MSFT:
+     - Operating Margin: 41.59% (2021) → 45.62% (2025) = +4.03pp expansion
+     - Gross Margin: Not extracted (possible XBRL tag mismatch)
+
+2. ✅ **Task 5.4** - Institutional Ownership % (Verification)
+   - Already extracted from AlphaVantage API
+   - Field: `PercentInstitutions` → `institutional_ownership_pct`
+   - Location: Already in extract.py (AlphaVantage overview section)
+   - Tested on AAPL: 63.625% institutional ownership
+   - No new code needed, just verified and marked complete
+
+#### Technical Details:
+- **Gross Margin Calculation**:
+  - Formula: (Revenue - COGS) / Revenue × 100
+  - XBRL tags: `Revenues` and `CostOfRevenue` or `CostOfGoodsAndServicesSold`
+  - Matches revenue and cost series by date
+  - Stores 5Y series + trend direction (pp change)
+
+- **Operating Margin Calculation**:
+  - Formula: Operating Income / Revenue × 100
+  - XBRL tags: `OperatingIncomeLoss` and `Revenues`
+  - Matches revenue and operating income series by date
+  - Stores 5Y series + trend direction (pp change)
+
+- **Margin Expansion Interpretation**:
+  - Positive = expanding margins (improving cost efficiency)
+  - Negative = contracting margins (pricing pressure or cost inflation)
+
+#### Validation:
+- Tested with: AAPL, MSFT
+- **AAPL Analysis**:
+  - Gross Margin expansion: +7.98pp over 5Y (38.23% → 46.21%)
+  - Operating Margin expansion: +7.36pp over 5Y
+  - Interpretation: Strong pricing power + cost efficiency gains (services mix shift)
+  - Validates competitive moat (ability to expand margins in mature market)
+
+- **MSFT Analysis**:
+  - Operating Margin expansion: +4.03pp over 5Y (41.59% → 45.62%)
+  - Gross Margin: Missing from output (possible XBRL tag variation)
+  - Interpretation: Cloud scale economics driving margin improvement
+
+#### Key Insights:
+- **AAPL's 8pp gross margin expansion** is exceptional for a mature company
+- Indicates strong competitive advantages: brand pricing power, services mix, supply chain efficiency
+- **MSFT's 4pp operating margin expansion** reflects Azure's operating leverage at scale
+- Both companies showing margin trends consistent with durable competitive advantages
+
+#### Known Limitations:
+1. MSFT gross margin not extracted (XBRL tag mismatch - may use different COGS tag)
+2. Margin calculations require matching dates between revenue and cost/OI series
+3. Does not segment margins by business unit (e.g., iPhone vs. Services for AAPL)
+4. No industry benchmark comparison (can't tell if expansion is above/below sector average)
+
+#### Next Steps:
+- **Phase 2: SEC Filing Text Extraction** remains highest priority
+- Task I.1-I.2: Build 10-K parser infrastructure
+- Task 6.1-6.2: Extract risk factors from Item 1A
+- Task 1.1-1.4: Extract competitive/regulatory landscape from Item 1 and MD&A

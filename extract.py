@@ -866,6 +866,83 @@ def extract_stock_data(ticker):
             data['ch3_financials']['revenue_growth_5y_cagr']['source'] = 'calculated.from_revenue_series'
             log(f"Calculated Revenue 5Y CAGR: {revenue_cagr:.2f}%")
 
+    # Task 1.6: Margin Trends (5-Year Gross & Operating Margins)
+    if sec_facts and revenue_series:
+        # Extract gross margin 5Y series
+        cost_series = get_fact_series(sec_facts, 'CostOfRevenue', 5)
+        if not cost_series:
+            cost_series = get_fact_series(sec_facts, 'CostOfGoodsAndServicesSold', 5)
+
+        if cost_series:
+            gross_margin_series = []
+            for rev_entry in revenue_series:
+                rev_date = rev_entry['date']
+                rev_value = rev_entry['value']
+                cost_match = next((c for c in cost_series if c['date'] == rev_date), None)
+                if cost_match and rev_value > 0:
+                    gm = ((rev_value - cost_match['value']) / rev_value) * 100
+                    gross_margin_series.append({
+                        'date': rev_date,
+                        'gross_margin': round(gm, 2)
+                    })
+
+            if gross_margin_series and len(gross_margin_series) >= 2:
+                data['ch1_business']['gross_margin_5y_trend'] = {
+                    'value': gross_margin_series,
+                    'source': 'calculated.from_revenue_and_cogs_series',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted'
+                }
+
+                # Calculate margin expansion/contraction
+                oldest_gm = gross_margin_series[-1]['gross_margin']
+                newest_gm = gross_margin_series[0]['gross_margin']
+                gm_change = newest_gm - oldest_gm
+                data['ch1_business']['gross_margin_trend_direction'] = {
+                    'value': round(gm_change, 2),
+                    'source': 'calculated.gm_change_5y',
+                    'unit': 'percentage_points',
+                    'extraction_status': 'extracted',
+                    'interpretation': 'Positive = expanding, Negative = contracting'
+                }
+                log(f"Calculated Gross Margin trend: {gm_change:+.2f} pp over 5Y")
+
+        # Extract operating margin 5Y series
+        operating_income_series = get_fact_series(sec_facts, 'OperatingIncomeLoss', 5)
+        if operating_income_series:
+            operating_margin_series = []
+            for rev_entry in revenue_series:
+                rev_date = rev_entry['date']
+                rev_value = rev_entry['value']
+                oi_match = next((o for o in operating_income_series if o['date'] == rev_date), None)
+                if oi_match and rev_value > 0:
+                    om = (oi_match['value'] / rev_value) * 100
+                    operating_margin_series.append({
+                        'date': rev_date,
+                        'operating_margin': round(om, 2)
+                    })
+
+            if operating_margin_series and len(operating_margin_series) >= 2:
+                data['ch1_business']['operating_margin_5y_trend'] = {
+                    'value': operating_margin_series,
+                    'source': 'calculated.from_revenue_and_oi_series',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted'
+                }
+
+                # Calculate margin expansion/contraction
+                oldest_om = operating_margin_series[-1]['operating_margin']
+                newest_om = operating_margin_series[0]['operating_margin']
+                om_change = newest_om - oldest_om
+                data['ch1_business']['operating_margin_trend_direction'] = {
+                    'value': round(om_change, 2),
+                    'source': 'calculated.om_change_5y',
+                    'unit': 'percentage_points',
+                    'extraction_status': 'extracted',
+                    'interpretation': 'Positive = expanding, Negative = contracting'
+                }
+                log(f"Calculated Operating Margin trend: {om_change:+.2f} pp over 5Y")
+
     # Task 3.5: Current Ratio
     if sec_facts:
         current_assets = get_latest_fact_value(sec_facts, 'AssetsCurrent')

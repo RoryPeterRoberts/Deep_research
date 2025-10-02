@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 17:24:52",
+    "extraction_date": "2025-10-02 17:31:07",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -52,6 +52,74 @@
       "value": "NASDAQ",
       "source": "alphavantage_overview.Exchange",
       "extraction_status": "extracted"
+    },
+    "gross_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "gross_margin": 46.21
+        },
+        {
+          "date": "2023-09-30",
+          "gross_margin": 44.13
+        },
+        {
+          "date": "2022-09-24",
+          "gross_margin": 43.31
+        },
+        {
+          "date": "2021-09-25",
+          "gross_margin": 41.78
+        },
+        {
+          "date": "2020-09-26",
+          "gross_margin": 38.23
+        }
+      ],
+      "source": "calculated.from_revenue_and_cogs_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_trend_direction": {
+      "value": 7.98,
+      "source": "calculated.gm_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    },
+    "operating_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "operating_margin": 31.51
+        },
+        {
+          "date": "2023-09-30",
+          "operating_margin": 29.82
+        },
+        {
+          "date": "2022-09-24",
+          "operating_margin": 30.29
+        },
+        {
+          "date": "2021-09-25",
+          "operating_margin": 29.78
+        },
+        {
+          "date": "2020-09-26",
+          "operating_margin": 24.15
+        }
+      ],
+      "source": "calculated.from_revenue_and_oi_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_trend_direction": {
+      "value": 7.36,
+      "source": "calculated.om_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
     }
   },
   "ch2_management": {
@@ -62,7 +130,7 @@
       "reason": "WARNING: Extracted via Gemini - verify manually"
     },
     "cfo_name": {
-      "value": "I am unable to extract the CFO name from the provided text.",
+      "value": "Luca Maestri",
       "source": "sec_def14a.CIK0000320193",
       "extraction_status": "extracted",
       "reason": "WARNING: Extracted via Gemini - verify manually"
@@ -276,32 +344,32 @@
     },
     "cash_and_equivalents": {
       "value": 36269000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_current": {
       "value": 19103000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_noncurrent": {
       "value": 77614000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "liquidity_total": {
       "value": 132986000000,
-      "source": "calculated.cash_plus_marketable_securities.2025-06-28",
+      "source": "calculated.cash_plus_marketable_securities.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted",
       "notes": "Used in EV calculation for mega-caps"
     },
     "total_debt": {
       "value": 91775000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted",
       "reason": "Missing XBRL tags for recently spun-off companies"
@@ -575,7 +643,7 @@
         },
         {
           "gate": "Leadership identified",
-          "details": "CEO: Tim Cook, CFO: I am unable to extract the CFO name from the provided text."
+          "details": "CEO: Tim Cook, CFO: Luca Maestri"
         },
         {
           "gate": "EV Bridge COMPLETE",
