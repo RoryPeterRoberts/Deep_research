@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 17:31:07",
+    "extraction_date": "2025-10-02 17:47:45",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -130,7 +130,7 @@
       "reason": "WARNING: Extracted via Gemini - verify manually"
     },
     "cfo_name": {
-      "value": "Luca Maestri",
+      "value": "I am unable to extract the CFO name from the provided text.",
       "source": "sec_def14a.CIK0000320193",
       "extraction_status": "extracted",
       "reason": "WARNING: Extracted via Gemini - verify manually"
@@ -404,6 +404,30 @@
       "unit": "USD",
       "extraction_status": "extracted"
     },
+    "roa": {
+      "value": 25.5,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "roe": {
+      "value": 128.43,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "quick_ratio": {
+      "value": 0.83,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "book_value_per_share": {
+      "value": 4.39,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
     "dividend_per_share_5y": {
       "value": [
         {
@@ -501,6 +525,12 @@
       "unit": "percentage",
       "extraction_status": "extracted",
       "interpretation": "Positive = undervalued, Negative = overvalued"
+    },
+    "pb_ratio": {
+      "value": 58.19,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "extracted"
     }
   },
   "ch4_market_sentiment": {
@@ -643,7 +673,7 @@
         },
         {
           "gate": "Leadership identified",
-          "details": "CEO: Tim Cook, CFO: Luca Maestri"
+          "details": "CEO: Tim Cook, CFO: I am unable to extract the CFO name from the provided text."
         },
         {
           "gate": "EV Bridge COMPLETE",

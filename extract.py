@@ -966,6 +966,60 @@ def extract_stock_data(ticker):
             data['ch3_financials']['debt_to_equity']['source'] = 'calculated.total_debt / StockholdersEquity'
             log(f"Calculated Debt-to-Equity: {debt_to_equity:.2f}")
 
+        # Additional Financial Ratios: ROA, ROE, Quick Ratio, Book Value per Share
+        # ROA (Return on Assets) = Net Income / Total Assets
+        total_assets = get_latest_fact_value(sec_facts, 'Assets')
+        net_income_current = get_latest_fact_value(sec_facts, 'NetIncomeLoss')
+
+        if total_assets and net_income_current and total_assets > 0:
+            roa = (net_income_current / total_assets) * 100
+            data['ch3_financials']['roa'] = {
+                'value': round(roa, 2),
+                'source': 'calculated.NetIncomeLoss / Assets',
+                'unit': 'percentage',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated ROA: {roa:.2f}%")
+
+        # ROE (Return on Equity) = Net Income / Shareholders' Equity
+        if total_equity and net_income_current and total_equity > 0:
+            roe = (net_income_current / total_equity) * 100
+            data['ch3_financials']['roe'] = {
+                'value': round(roe, 2),
+                'source': 'calculated.NetIncomeLoss / StockholdersEquity',
+                'unit': 'percentage',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated ROE: {roe:.2f}%")
+
+        # Quick Ratio (Acid Test) = (Current Assets - Inventory) / Current Liabilities
+        if current_assets and current_liabilities and current_liabilities > 0:
+            inventory = get_latest_fact_value(sec_facts, 'InventoryNet') or 0
+            quick_ratio = (current_assets - inventory) / current_liabilities
+            data['ch3_financials']['quick_ratio'] = {
+                'value': round(quick_ratio, 2),
+                'source': 'calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent',
+                'unit': 'ratio',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated Quick Ratio: {quick_ratio:.2f}")
+
+        # Book Value per Share = Shareholders' Equity / Shares Outstanding
+        shares_outstanding_bvps = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
+        if not shares_outstanding_bvps:
+            shares_outstanding_bvps = get_latest_fact_value(sec_facts, 'CommonStockSharesOutstanding')
+
+        if total_equity and shares_outstanding_bvps and shares_outstanding_bvps > 0:
+            book_value_per_share = total_equity / shares_outstanding_bvps
+            data['ch3_financials']['book_value_per_share'] = {
+                'value': round(book_value_per_share, 2),
+                'source': 'calculated.StockholdersEquity / SharesOutstanding',
+                'unit': 'USD_per_share',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated Book Value per Share: ${book_value_per_share:.2f}")
+            # Note: P/B ratio calculated later after current_price is fetched
+
         # Task 3.2: Free Cash Flow 5-Year Series
         ocf_series = get_fact_series(sec_facts, 'NetCashProvidedByUsedInOperatingActivities', 5)
         capex_series = get_fact_series(sec_facts, 'PaymentsToAcquirePropertyPlantAndEquipment', 5)
@@ -1293,6 +1347,18 @@ def extract_stock_data(ticker):
 
         data['ch4_market_sentiment']['price_date']['value'] = price_date
         data['ch4_market_sentiment']['price_date']['extraction_status'] = 'extracted'
+
+        # Now that we have price, calculate P/B ratio if we have book value
+        book_value_per_share = data['ch3_financials'].get('book_value_per_share', {}).get('value')
+        if book_value_per_share and book_value_per_share > 0:
+            pb_ratio = float(price) / book_value_per_share
+            data['ch3_financials']['pb_ratio'] = {
+                'value': round(pb_ratio, 2),
+                'source': 'calculated.current_price / book_value_per_share',
+                'unit': 'ratio',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated Price-to-Book Ratio: {pb_ratio:.2f}")
 
     if av_overview:
         data['ch4_market_sentiment']['analyst_target_price']['value'] = av_overview.get('AnalystTargetPrice')

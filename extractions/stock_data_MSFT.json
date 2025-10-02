@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 17:31:16",
+    "extraction_date": "2025-10-02 17:47:57",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -342,6 +342,30 @@
       "unit": "USD",
       "extraction_status": "extracted"
     },
+    "roa": {
+      "value": 16.45,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "roe": {
+      "value": 29.65,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "quick_ratio": {
+      "value": 1.35,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "book_value_per_share": {
+      "value": 46.21,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
     "earnings_consistency_cv": {
       "value": 17.86,
       "source": "calculated.coefficient_of_variation_net_income",
@@ -401,6 +425,12 @@
       "unit": "percentage",
       "extraction_status": "extracted",
       "interpretation": "Positive = undervalued, Negative = overvalued"
+    },
+    "pb_ratio": {
+      "value": 11.25,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "extracted"
     }
   },
   "ch4_market_sentiment": {
