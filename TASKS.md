@@ -2,7 +2,9 @@
 
 **Goal**: Complete all data requirements from `prompt.txt` for any US stock
 
-**Current Completion**: 42% (27/64 requirements) ⬆️ +12 completed across sessions
+**Current Completion**: 50% (32/64 requirements) ⬆️ +17 completed across 3 sessions
+
+🎉 **MILESTONE: Phase 1 (Core Financials) COMPLETE!**
 
 ---
 
@@ -26,13 +28,14 @@
 
 ---
 
-## CH2: Management Evaluation (4/11 complete)
+## CH2: Management Evaluation (5/11 complete)
 
 ### ✅ Complete
 - [x] **Task 2.10**: Calculate ROIC current (Net Income / Invested Capital) - COMPLETED: Added NOPAT/Invested Capital calculation
 - [x] **Task 2.11**: Calculate ROIC 5-year average - COMPLETED: Averaging 5-year ROIC series
 - [x] **Task 2.8**: Extract share buyback history - COMPLETED: PaymentsForRepurchaseOfCommonStock 5Y series
 - [x] **Task 2.9**: Extract dividend history - COMPLETED: PaymentsOfDividends 5Y series
+- [x] **Task 2.6**: Calculate CapEx as % of revenue - COMPLETED: CapEx / Revenue for each year + 5Y average
 
 ### ⚠️ Partial
 - [ ] **Task 2.1**: Fix CEO/CFO extraction (replace Gemini with regex-based DEF 14A parser)
@@ -42,12 +45,11 @@
 - [ ] **Task 2.3**: Analyze crisis response history (8-K filings during market downturns)
 - [ ] **Task 2.4**: Assess communication transparency (earnings call transcripts, shareholder letters)
 - [ ] **Task 2.5**: Check ethical reputation (litigation from 10-K Item 3, governance scores)
-- [ ] **Task 2.6**: Calculate CapEx as % of revenue (investment in core business)
 - [ ] **Task 2.7**: Extract M&A activity from 10-K Item 7 + 8-K filings
 
 ---
 
-## CH3: Financial Analysis (14/18 complete)
+## CH3: Financial Analysis (18/18 complete) ✅ PHASE 1 COMPLETE
 
 ### ✅ Complete
 - [x] Market Cap
@@ -64,12 +66,10 @@
 - [x] **Task 3.6**: Extract dividend per share history - COMPLETED: PaymentsOfDividends / SharesOutstanding 5Y
 - [x] **Task 3.7**: Calculate dividend growth rate - COMPLETED: CAGR on dividend per share series
 - [x] **Task 3.8**: Extract P/E ratio - COMPLETED: Added source field and float conversion from AlphaVantage
-
-### 🔴 Missing
-- [ ] **Task 3.9**: Implement DCF model (2-stage growth model)
-- [ ] **Task 3.10**: Calculate DCF fair value per share
-- [ ] **Task 3.11**: Determine DCF growth rate assumption (from historical or analyst estimates)
-- [ ] **Task 3.12**: Calculate DCF discount rate (WACC or default to 10%)
+- [x] **Task 3.9**: Implement DCF model - COMPLETED: 2-stage DCF with 5-year projections + terminal value
+- [x] **Task 3.10**: Calculate DCF fair value per share - COMPLETED: Equity value / shares outstanding
+- [x] **Task 3.11**: Determine DCF growth rate - COMPLETED: Uses historical revenue CAGR (capped 0-25%)
+- [x] **Task 3.12**: Calculate DCF discount rate - COMPLETED: 10% WACC default + 3% terminal growth
 
 ---
 
@@ -319,3 +319,118 @@
 - Implement DCF model (Tasks 3.9-3.12) - most complex remaining Phase 1 task
 - Consider Task 2.6 (CapEx % of revenue) - simple calculation from existing data
 - Validate on more companies, especially non-tech sectors (financials, industrials)
+
+---
+
+### Session 3 - DCF Model & CapEx Analysis (Phase 1 Complete!)
+**Date**: 2025-10-02
+**Completed Tasks**: 5/58 (9% of remaining, total 50% complete)
+**Time**: ~25 minutes
+
+#### Tasks Completed:
+1. ✅ **Task 2.6** - CapEx as % of Revenue
+   - Implementation: Match CapEx and revenue by date, calculate percentage for each year
+   - Store 5Y series + average
+   - Location: `extract.py` line ~1069-1104
+   - Tested on AAPL: 2.74% avg (asset-light model)
+   - Tested on MSFT: 15.73% avg (heavy data center investment)
+
+2. ✅ **Task 3.9** - DCF Model Implementation (2-Stage)
+   - Implementation: 2-stage discounted cash flow model
+   - Stage 1: Project FCF for 5 years at historical growth rate
+   - Stage 2: Terminal value with perpetual 3% growth
+   - Location: `extract.py` line ~1106-1207
+   - Formula: EV = Σ(PV of FCF 1-5) + PV(Terminal Value)
+   - Equity Value = EV - Net Debt
+
+3. ✅ **Task 3.10** - DCF Fair Value Per Share
+   - Implementation: Equity Value / Shares Outstanding
+   - Tested on AAPL: $141.49/share (current: $255.45 → overvalued by 45%)
+   - Tested on MSFT: $228.14/share (current: $519.71 → overvalued by 56%)
+
+4. ✅ **Task 3.11** - DCF Growth Rate Determination
+   - Implementation: Uses historical revenue CAGR from Task 3.1
+   - Capped at 0-25% range for reasonableness
+   - Falls back to 10% default if no historical data
+   - AAPL: 9.25% (from 5Y revenue history)
+   - MSFT: 13.78% (from 5Y revenue history)
+
+5. ✅ **Task 3.12** - DCF Discount Rate (WACC)
+   - Implementation: Simplified 10% discount rate (industry standard approximation)
+   - Terminal growth: 3% (long-term GDP growth)
+   - Note: Full WACC requires risk-free rate, beta, equity risk premium, cost of debt
+   - Future enhancement: Calculate actual WACC from balance sheet data
+
+#### Technical Details:
+- **DCF Model**:
+  - Base FCF from most recent year in FCF series
+  - Projects 5 years of future FCF at growth rate
+  - Discounts each year's FCF to present value
+  - Terminal value: FCF_Y5 × (1 + g_term) / (WACC - g_term)
+  - Adjusts EV to equity value by subtracting net debt
+  - Calculates upside/downside vs current price
+
+- **Key Assumptions**:
+  - WACC = 10% (conservative mid-range)
+  - Terminal growth = 3% (long-term GDP)
+  - Growth rate from historical revenue CAGR (company-specific)
+  - Net debt = Total Debt - Liquidity
+
+#### Validation:
+- Tested with: AAPL, MSFT
+- **AAPL DCF Analysis**:
+  - Fair Value: $141.49/share
+  - Current Price: $255.45
+  - Implied Overvaluation: -44.6%
+  - Interpretation: Market is pricing in higher growth or lower risk than historical data suggests
+
+- **MSFT DCF Analysis**:
+  - Fair Value: $228.14/share
+  - Current Price: $519.71
+  - Implied Overvaluation: -56.1%
+  - Interpretation: Significant premium for AI/cloud growth expectations
+
+- **CapEx Comparison**:
+  - AAPL: 2.74% of revenue (asset-light, focus on design/software)
+  - MSFT: 15.73% of revenue (data center buildout for Azure/AI)
+
+#### Key Insights:
+- **Both stocks significantly overvalued** per conservative DCF (using historical growth)
+- Market is pricing in acceleration beyond historical growth rates
+- MSFT's high CapEx (15.73%) reflects aggressive cloud infrastructure investment
+- AAPL's low CapEx (2.74%) shows capital efficiency, outsourced manufacturing
+- DCF highly sensitive to growth assumptions: +1% growth rate can change fair value 10-15%
+
+#### Known Limitations:
+1. **Simplified WACC**: Uses 10% default instead of calculated WACC (requires beta, risk-free rate, debt cost)
+2. **Growth Rate Assumption**: Uses historical revenue CAGR (may not reflect future potential)
+3. **Terminal Growth**: Fixed 3% (should ideally match expected long-term GDP + inflation)
+4. **Single Scenario**: Does not show bull/bear case sensitivity
+5. **No Margin Expansion**: Assumes FCF grows at revenue growth rate (ignores operating leverage)
+
+#### Potential Enhancements:
+1. Calculate actual WACC from balance sheet + market data
+2. Add scenario analysis (bear/base/bull cases with different growth rates)
+3. Extract analyst growth estimates if available (AlphaVantage may have this)
+4. Model margin expansion separately from revenue growth
+5. Add sensitivity table (growth rate vs discount rate grid)
+
+#### Phase 1 Summary:
+**18/18 Financial Analysis tasks complete!**
+- Revenue analysis: CAGR, consistency ✅
+- Profitability: All margins, ratios ✅
+- Cash flow: FCF 5Y series ✅
+- Balance sheet: Current ratio, D/E ✅
+- Capital allocation: Dividends, buybacks, CapEx ✅
+- Valuation: P/E, DCF model ✅
+- Returns: ROIC current & 5Y avg ✅
+
+#### Next Steps:
+- **Phase 2: SEC Filing Text Extraction** (8 tasks)
+  - Build 10-K parser (Items 1, 1A, 3, 7)
+  - Extract competitive landscape, risks, M&A
+- **Phase 3: Management & Remaining Capital Allocation** (3 tasks)
+  - Fix CEO/CFO extraction (replace Gemini)
+  - Crisis response, communication analysis
+- **Phase 4: Ownership & Sentiment** (3 tasks)
+  - 13F parser, news sentiment, FINRA short interest

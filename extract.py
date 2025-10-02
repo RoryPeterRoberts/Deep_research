@@ -1066,6 +1066,146 @@ def extract_stock_data(ticker):
                 }
                 log(f"Calculated Earnings Consistency CV: {coeff_variation:.2f}% (lower = more consistent)")
 
+        # Task 2.6: CapEx as % of Revenue
+        capex_series = get_fact_series(sec_facts, 'PaymentsToAcquirePropertyPlantAndEquipment', 5)
+        revenue_series_for_capex = data['ch3_financials']['revenue_5y_series'].get('value')
+
+        if capex_series and revenue_series_for_capex:
+            capex_pct_series = []
+            for capex_entry in capex_series:
+                # Find matching revenue
+                revenue_match = next((r for r in revenue_series_for_capex if r['date'] == capex_entry['date']), None)
+                if revenue_match and revenue_match['value'] > 0:
+                    capex_pct = (abs(capex_entry['value']) / revenue_match['value']) * 100
+                    capex_pct_series.append({
+                        'date': capex_entry['date'],
+                        'capex_pct_revenue': round(capex_pct, 2),
+                        'capex_amount': abs(capex_entry['value']),
+                        'revenue': revenue_match['value']
+                    })
+
+            if capex_pct_series:
+                # Store the series
+                data['ch2_management']['capex_pct_revenue_5y'] = {
+                    'value': capex_pct_series,
+                    'source': 'calculated.capex / revenue',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted'
+                }
+
+                # Calculate average
+                avg_capex_pct = sum(c['capex_pct_revenue'] for c in capex_pct_series) / len(capex_pct_series)
+                data['ch2_management']['capex_pct_revenue_avg'] = {
+                    'value': round(avg_capex_pct, 2),
+                    'source': 'calculated.average_capex_pct_revenue',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted'
+                }
+                log(f"Calculated CapEx % Revenue (5Y avg): {avg_capex_pct:.2f}%")
+
+        # Tasks 3.9-3.12: DCF Model Implementation
+        fcf_series_for_dcf = data['ch3_financials']['fcf_5y_series'].get('value')
+        revenue_series_for_growth = data['ch3_financials']['revenue_5y_series'].get('value')
+        shares_outstanding = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
+
+        if fcf_series_for_dcf and len(fcf_series_for_dcf) >= 2 and shares_outstanding and shares_outstanding > 0:
+            # Task 3.11: Determine growth rate from historical revenue CAGR
+            revenue_cagr_value = data['ch3_financials']['revenue_growth_5y_cagr'].get('value')
+            if revenue_cagr_value:
+                # Use historical revenue CAGR, capped at reasonable limits (max 25%, min 0%)
+                growth_rate = max(0, min(revenue_cagr_value / 100, 0.25))
+            else:
+                growth_rate = 0.10  # Default 10% if no historical data
+
+            # Task 3.12: Determine discount rate (simplified WACC)
+            # For simplicity, use 10% default (approximates WACC for many companies)
+            # A full WACC would require: risk-free rate, beta, equity risk premium, cost of debt
+            discount_rate = 0.10
+            terminal_growth = 0.03  # Long-term GDP growth assumption
+
+            # Get base FCF (most recent year)
+            base_fcf = fcf_series_for_dcf[0]['value']
+
+            # Task 3.9-3.10: DCF Calculation (2-stage model)
+            # Stage 1: High growth for 5 years
+            # Stage 2: Terminal value with perpetual growth
+
+            pv_fcf_stage1 = 0
+            fcf_projections = []
+
+            for year in range(1, 6):  # Years 1-5
+                projected_fcf = base_fcf * ((1 + growth_rate) ** year)
+                pv_fcf = projected_fcf / ((1 + discount_rate) ** year)
+                pv_fcf_stage1 += pv_fcf
+                fcf_projections.append({
+                    'year': year,
+                    'fcf': round(projected_fcf, 0),
+                    'pv': round(pv_fcf, 0)
+                })
+
+            # Terminal value: FCF_year5 × (1 + terminal_growth) / (discount_rate - terminal_growth)
+            fcf_year5 = base_fcf * ((1 + growth_rate) ** 5)
+            terminal_value = fcf_year5 * (1 + terminal_growth) / (discount_rate - terminal_growth)
+            pv_terminal_value = terminal_value / ((1 + discount_rate) ** 5)
+
+            # Enterprise Value = PV of Stage 1 FCFs + PV of Terminal Value
+            enterprise_value_dcf = pv_fcf_stage1 + pv_terminal_value
+
+            # Equity Value = EV - Net Debt
+            net_debt = 0
+            debt_value_dcf = data['ch3_financials']['total_debt'].get('value', 0) or 0
+            cash_value_dcf = data['ch3_financials'].get('liquidity_total', {}).get('value') or data['ch3_financials']['cash_and_equivalents'].get('value', 0) or 0
+            net_debt = float(debt_value_dcf) - float(cash_value_dcf)
+
+            equity_value = enterprise_value_dcf - net_debt
+
+            # Fair value per share
+            fair_value_per_share = equity_value / shares_outstanding
+
+            # Store DCF results
+            data['ch3_financials']['dcf_fair_value'] = {
+                'value': round(fair_value_per_share, 2),
+                'source': 'calculated.dcf_model',
+                'unit': 'USD_per_share',
+                'extraction_status': 'extracted'
+            }
+
+            data['ch3_financials']['dcf_assumptions'] = {
+                'growth_rate': round(growth_rate * 100, 2),
+                'discount_rate': round(discount_rate * 100, 2),
+                'terminal_growth': round(terminal_growth * 100, 2),
+                'base_fcf': base_fcf,
+                'shares_outstanding': shares_outstanding,
+                'source': 'calculated.from_historical_or_default',
+                'extraction_status': 'extracted'
+            }
+
+            data['ch3_financials']['dcf_valuation_detail'] = {
+                'fcf_projections': fcf_projections,
+                'pv_fcf_stage1': round(pv_fcf_stage1, 0),
+                'terminal_value': round(terminal_value, 0),
+                'pv_terminal_value': round(pv_terminal_value, 0),
+                'enterprise_value': round(enterprise_value_dcf, 0),
+                'net_debt': round(net_debt, 0),
+                'equity_value': round(equity_value, 0),
+                'source': 'calculated.dcf_model',
+                'extraction_status': 'extracted'
+            }
+
+            log(f"Calculated DCF Fair Value: ${fair_value_per_share:.2f}/share (growth: {growth_rate*100:.1f}%, discount: {discount_rate*100:.1f}%)")
+
+            # Calculate upside/downside vs current price (use the price variable from top-level fetch)
+            if price:
+                upside_pct = ((fair_value_per_share - float(price)) / float(price)) * 100
+                data['ch3_financials']['dcf_upside_downside'] = {
+                    'value': round(upside_pct, 2),
+                    'source': 'calculated.fair_value_vs_current_price',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted',
+                    'interpretation': 'Positive = undervalued, Negative = overvalued'
+                }
+                log(f"DCF Upside/Downside: {upside_pct:+.1f}%")
+
     # ========================================================================
     # CHAPTER 4: MARKET SENTIMENT
     # ========================================================================

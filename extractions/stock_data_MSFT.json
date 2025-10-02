@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 17:16:55",
+    "extraction_date": "2025-10-02 17:25:04",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -102,6 +102,49 @@
       ],
       "source": "sec_xbrl.PaymentsForRepurchaseOfCommonStock",
       "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_5y": {
+      "value": [
+        {
+          "date": "2025-06-30",
+          "capex_pct_revenue": 22.91,
+          "capex_amount": 64551000000,
+          "revenue": 281724000000
+        },
+        {
+          "date": "2024-06-30",
+          "capex_pct_revenue": 18.14,
+          "capex_amount": 44477000000,
+          "revenue": 245122000000
+        },
+        {
+          "date": "2023-06-30",
+          "capex_pct_revenue": 13.26,
+          "capex_amount": 28107000000,
+          "revenue": 211915000000
+        },
+        {
+          "date": "2022-06-30",
+          "capex_pct_revenue": 12.05,
+          "capex_amount": 23886000000,
+          "revenue": 198270000000
+        },
+        {
+          "date": "2021-06-30",
+          "capex_pct_revenue": 12.27,
+          "capex_amount": 20622000000,
+          "revenue": 168088000000
+        }
+      ],
+      "source": "calculated.capex / revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_avg": {
+      "value": 15.73,
+      "source": "calculated.average_capex_pct_revenue",
+      "unit": "percentage",
       "extraction_status": "extracted"
     }
   },
@@ -242,11 +285,10 @@
       "extraction_status": "extracted"
     },
     "dcf_fair_value": {
-      "value": null,
+      "value": 228.14,
       "source": "calculated.dcf_model",
       "unit": "USD_per_share",
-      "extraction_status": "pending",
-      "notes": "Only if FCF > 0"
+      "extraction_status": "extracted"
     },
     "dcf_growth_rate_assumption": {
       "value": null,
@@ -272,6 +314,59 @@
       "unit": "percentage",
       "extraction_status": "extracted",
       "interpretation": "Lower is better (more consistent)"
+    },
+    "dcf_assumptions": {
+      "growth_rate": 13.78,
+      "discount_rate": 10.0,
+      "terminal_growth": 3.0,
+      "base_fcf": 71611000000,
+      "shares_outstanding": 7433000000,
+      "source": "calculated.from_historical_or_default",
+      "extraction_status": "extracted"
+    },
+    "dcf_valuation_detail": {
+      "fcf_projections": [
+        {
+          "year": 1,
+          "fcf": 81478995800.0,
+          "pv": 74071814364.0
+        },
+        {
+          "year": 2,
+          "fcf": 92706801421.0,
+          "pv": 76617191257.0
+        },
+        {
+          "year": 3,
+          "fcf": 105481798657.0,
+          "pv": 79250036557.0
+        },
+        {
+          "year": 4,
+          "fcf": 120017190512.0,
+          "pv": 81973355995.0
+        },
+        {
+          "year": 5,
+          "fcf": 136555559365.0,
+          "pv": 84790258592.0
+        }
+      ],
+      "pv_fcf_stage1": 396702656764.0,
+      "terminal_value": 2009317516365.0,
+      "pv_terminal_value": 1247628090707.0,
+      "enterprise_value": 1644330747471.0,
+      "net_debt": -51414000000.0,
+      "equity_value": 1695744747471.0,
+      "source": "calculated.dcf_model",
+      "extraction_status": "extracted"
+    },
+    "dcf_upside_downside": {
+      "value": -56.1,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = undervalued, Negative = overvalued"
     }
   },
   "ch4_market_sentiment": {

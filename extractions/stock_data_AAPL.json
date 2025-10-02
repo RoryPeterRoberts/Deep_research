@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 17:16:43",
+    "extraction_date": "2025-10-02 17:24:52",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -62,7 +62,7 @@
       "reason": "WARNING: Extracted via Gemini - verify manually"
     },
     "cfo_name": {
-      "value": "Luca Maestri",
+      "value": "I am unable to extract the CFO name from the provided text.",
       "source": "sec_def14a.CIK0000320193",
       "extraction_status": "extracted",
       "reason": "WARNING: Extracted via Gemini - verify manually"
@@ -129,6 +129,49 @@
       ],
       "source": "sec_xbrl.PaymentsOfDividends",
       "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_5y": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "capex_pct_revenue": 2.42,
+          "capex_amount": 9447000000,
+          "revenue": 391035000000
+        },
+        {
+          "date": "2023-09-30",
+          "capex_pct_revenue": 2.86,
+          "capex_amount": 10959000000,
+          "revenue": 383285000000
+        },
+        {
+          "date": "2022-09-24",
+          "capex_pct_revenue": 2.72,
+          "capex_amount": 10708000000,
+          "revenue": 394328000000
+        },
+        {
+          "date": "2021-09-25",
+          "capex_pct_revenue": 3.03,
+          "capex_amount": 11085000000,
+          "revenue": 365817000000
+        },
+        {
+          "date": "2020-09-26",
+          "capex_pct_revenue": 2.66,
+          "capex_amount": 7309000000,
+          "revenue": 274515000000
+        }
+      ],
+      "source": "calculated.capex / revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_avg": {
+      "value": 2.74,
+      "source": "calculated.average_capex_pct_revenue",
+      "unit": "percentage",
       "extraction_status": "extracted"
     }
   },
@@ -270,11 +313,10 @@
       "extraction_status": "extracted"
     },
     "dcf_fair_value": {
-      "value": null,
+      "value": 141.49,
       "source": "calculated.dcf_model",
       "unit": "USD_per_share",
-      "extraction_status": "pending",
-      "notes": "Only if FCF > 0"
+      "extraction_status": "extracted"
     },
     "dcf_growth_rate_assumption": {
       "value": null,
@@ -338,6 +380,59 @@
       "unit": "percentage",
       "extraction_status": "extracted",
       "interpretation": "Lower is better (more consistent)"
+    },
+    "dcf_assumptions": {
+      "growth_rate": 9.25,
+      "discount_rate": 10.0,
+      "terminal_growth": 3.0,
+      "base_fcf": 108807000000,
+      "shares_outstanding": 14992898000,
+      "source": "calculated.from_historical_or_default",
+      "extraction_status": "extracted"
+    },
+    "dcf_valuation_detail": {
+      "fcf_projections": [
+        {
+          "year": 1,
+          "fcf": 118871647500.0,
+          "pv": 108065134091.0
+        },
+        {
+          "year": 2,
+          "fcf": 129867274894.0,
+          "pv": 107328326358.0
+        },
+        {
+          "year": 3,
+          "fcf": 141879997821.0,
+          "pv": 106596542315.0
+        },
+        {
+          "year": 4,
+          "fcf": 155003897620.0,
+          "pv": 105869747708.0
+        },
+        {
+          "year": 5,
+          "fcf": 169341758150.0,
+          "pv": 105147908520.0
+        }
+      ],
+      "pv_fcf_stage1": 533007658992.0,
+      "terminal_value": 2491743012775.0,
+      "pv_terminal_value": 1547176368216.0,
+      "enterprise_value": 2080184027208.0,
+      "net_debt": -41211000000.0,
+      "equity_value": 2121395027208.0,
+      "source": "calculated.dcf_model",
+      "extraction_status": "extracted"
+    },
+    "dcf_upside_downside": {
+      "value": -44.61,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = undervalued, Negative = overvalued"
     }
   },
   "ch4_market_sentiment": {
@@ -480,7 +575,7 @@
         },
         {
           "gate": "Leadership identified",
-          "details": "CEO: Tim Cook, CFO: Luca Maestri"
+          "details": "CEO: Tim Cook, CFO: I am unable to extract the CFO name from the provided text."
         },
         {
           "gate": "EV Bridge COMPLETE",
