@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 18:22:10",
+    "extraction_date": "2025-10-02 18:44:22",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -354,32 +354,32 @@
     },
     "cash_and_equivalents": {
       "value": 36269000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_current": {
       "value": 19103000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_noncurrent": {
       "value": 77614000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "liquidity_total": {
       "value": 132986000000,
-      "source": "calculated.cash_plus_marketable_securities.2025-06-28",
+      "source": "calculated.cash_plus_marketable_securities.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted",
       "notes": "Used in EV calculation for mega-caps"
     },
     "total_debt": {
       "value": 91775000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted",
       "reason": "Missing XBRL tags for recently spun-off companies"
@@ -439,7 +439,7 @@
       "extraction_status": "extracted"
     },
     "asset_turnover": {
-      "value": 0.8,
+      "value": 0.95,
       "source": "calculated.Revenue / Assets",
       "unit": "ratio",
       "extraction_status": "extracted"

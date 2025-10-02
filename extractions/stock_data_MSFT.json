@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 18:22:21",
+    "extraction_date": "2025-10-02 18:44:08",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -377,7 +377,7 @@
       "extraction_status": "extracted"
     },
     "asset_turnover": {
-      "value": 0.06,
+      "value": 0.46,
       "source": "calculated.Revenue / Assets",
       "unit": "ratio",
       "extraction_status": "extracted"

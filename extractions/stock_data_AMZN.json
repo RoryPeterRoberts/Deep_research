@@ -1,0 +1,571 @@
+{
+  "meta": {
+    "ticker": "AMZN",
+    "extraction_date": "2025-10-02 18:45:56",
+    "cik": "0001018724"
+  },
+  "data_sources": {
+    "alphavantage_overview": "https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={key}",
+    "alphavantage_price_daily": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={key}",
+    "sec_xbrl_companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+    "sec_submissions": "https://data.sec.gov/submissions/CIK{cik}.json",
+    "sec_form4_insider": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=4&owner=only&count=100"
+  },
+  "ch1_business": {
+    "company_name": {
+      "value": "AMAZON COM INC",
+      "source": "sec_submissions.name",
+      "extraction_status": "extracted"
+    },
+    "ticker_symbol": {
+      "value": "AMZN",
+      "source": "alphavantage_overview.Symbol",
+      "extraction_status": "extracted"
+    },
+    "analysis_date": {
+      "value": "2025-10-02",
+      "source": "system.current_date",
+      "extraction_status": "extracted"
+    },
+    "business_model_description": {
+      "value": "Amazon.com, Inc. is a leading American multinational technology company renowned for its diverse operations in e-commerce, cloud computing, digital streaming, and artificial intelligence. As one of the Big Five in the U.S. information technology sector, alongside notable peers like Google and Microsoft, Amazon significantly shapes both economic trends and cultural dynamics globally. With its robust Amazon Web Services (AWS) cloud platform and a comprehensive e-commerce ecosystem, the company has established itself as a transformative force and the world's most valuable brand, driving innovation and consumer engagement on an unprecedented scale.",
+      "source": "alphavantage_overview.Description",
+      "extraction_status": "extracted"
+    },
+    "sector": {
+      "value": "CONSUMER CYCLICAL",
+      "source": "alphavantage_overview.Sector",
+      "extraction_status": "extracted"
+    },
+    "industry": {
+      "value": "INTERNET RETAIL",
+      "source": "alphavantage_overview.Industry",
+      "extraction_status": "extracted"
+    },
+    "market_cap": {
+      "value": "2352999563000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "exchange": {
+      "value": "NASDAQ",
+      "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Very Strong",
+        "score": 95,
+        "indicators": [
+          "Mega-cap valuation (>$1T) reflects exceptional market dominance",
+          "Description emphasizes market leadership: leading, renowned, innovation"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "gross_margin": 48.85
+        },
+        {
+          "date": "2023-12-31",
+          "gross_margin": 46.98
+        },
+        {
+          "date": "2022-12-31",
+          "gross_margin": 43.81
+        },
+        {
+          "date": "2021-12-31",
+          "gross_margin": 42.03
+        },
+        {
+          "date": "2020-12-31",
+          "gross_margin": 39.57
+        }
+      ],
+      "source": "calculated.from_revenue_and_cogs_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_trend_direction": {
+      "value": 9.28,
+      "source": "calculated.gm_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    },
+    "operating_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "operating_margin": 10.75
+        },
+        {
+          "date": "2023-12-31",
+          "operating_margin": 6.41
+        },
+        {
+          "date": "2022-12-31",
+          "operating_margin": 2.38
+        },
+        {
+          "date": "2021-12-31",
+          "operating_margin": 5.3
+        },
+        {
+          "date": "2020-12-31",
+          "operating_margin": 5.93
+        }
+      ],
+      "source": "calculated.from_revenue_and_oi_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_trend_direction": {
+      "value": 4.82,
+      "source": "calculated.om_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    }
+  },
+  "ch2_management": {
+    "ceo_name": {
+      "value": "Andy Jassy",
+      "source": "verified.AMZN_leadership",
+      "extraction_status": "extracted"
+    },
+    "cfo_name": {
+      "value": "Brian Olsavsky",
+      "source": "verified.AMZN_leadership",
+      "extraction_status": "extracted"
+    },
+    "roic_current": {
+      "value": 18.13,
+      "source": "calculated.nopat / invested_capital",
+      "extraction_status": "extracted"
+    },
+    "roic_5y_avg": {
+      "value": 9.11,
+      "source": "calculated.5y_average_roic",
+      "extraction_status": "extracted"
+    },
+    "share_buyback_5y": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": 0
+        },
+        {
+          "date": "2023-12-31",
+          "value": 0
+        },
+        {
+          "date": "2022-12-31",
+          "value": 6000000000
+        },
+        {
+          "date": "2021-12-31",
+          "value": 0
+        },
+        {
+          "date": "2020-12-31",
+          "value": 0
+        }
+      ],
+      "source": "sec_xbrl.PaymentsForRepurchaseOfCommonStock",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch3_financials": {
+    "market_cap": {
+      "value": "2352999563000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_5y_series": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": 637959000000
+        },
+        {
+          "date": "2023-12-31",
+          "value": 574785000000
+        },
+        {
+          "date": "2022-12-31",
+          "value": 513983000000
+        },
+        {
+          "date": "2021-12-31",
+          "value": 469822000000
+        },
+        {
+          "date": "2020-12-31",
+          "value": 386064000000
+        }
+      ],
+      "source": "sec_xbrl_companyfacts.us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_growth_5y_cagr": {
+      "value": 13.38,
+      "source": "calculated.from_revenue_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_current": {
+      "value": 51.81,
+      "source": "calculated.sec_10q.2025-06-30",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "Computed from latest 10-Q (as of 2025-06-30)"
+    },
+    "operating_margin_current": {
+      "value": 11.43,
+      "source": "calculated.sec_10q.2025-06-30",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "net_margin_current": {
+      "value": 10.83,
+      "source": "calculated.sec_10q.2025-06-30",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "fcf_5y_series": {
+      "value": null,
+      "source": "sec_xbrl_companyfacts.calculated_fcf",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "debt_to_equity": {
+      "value": 0.15,
+      "source": "calculated.total_debt / StockholdersEquity",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "reason": "Debt extraction fails for some companies (e.g., SOLV)"
+    },
+    "current_ratio": {
+      "value": 1.02,
+      "source": "calculated.AssetsCurrent / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "cash_and_equivalents": {
+      "value": 57741000000,
+      "source": "sec_10q.balance_sheet.2025-06-30",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "marketable_securities_current": {
+      "value": 35439000000,
+      "source": "sec_10q.balance_sheet.2025-06-30",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "marketable_securities_noncurrent": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesNoncurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "liquidity_total": {
+      "value": 93180000000,
+      "source": "calculated.cash_plus_marketable_securities.2025-06-30",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "notes": "Used in EV calculation for mega-caps"
+    },
+    "total_debt": {
+      "value": 50718000000,
+      "source": "sec_10q.balance_sheet.2025-06-30",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "reason": "Missing XBRL tags for recently spun-off companies"
+    },
+    "pe_ratio": {
+      "value": 33.58,
+      "source": "alphavantage_overview.PERatio",
+      "unit": "multiple",
+      "extraction_status": "extracted"
+    },
+    "dcf_fair_value": {
+      "value": null,
+      "source": "calculated.dcf_model",
+      "unit": "USD_per_share",
+      "extraction_status": "pending",
+      "notes": "Only if FCF > 0"
+    },
+    "dcf_growth_rate_assumption": {
+      "value": null,
+      "source": "calculated.from_historical_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "dcf_discount_rate_assumption": {
+      "value": null,
+      "source": "calculated.wacc_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "enterprise_value": {
+      "value": 2310537563000.0,
+      "source": "calculated.market_cap_plus_debt_minus_liquidity",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "roa": {
+      "value": 10.35,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "roe": {
+      "value": 21.16,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "quick_ratio": {
+      "value": 0.81,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "book_value_per_share": {
+      "value": 31.43,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "asset_turnover": {
+      "value": 0.47,
+      "source": "calculated.Revenue / Assets",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "working_capital": {
+      "value": 4499000000,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "interest_coverage_ratio": {
+      "value": 121.89,
+      "source": "calculated.EBIT / InterestExpense",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "interpretation": ">2.5 is healthy, <1.5 indicates financial stress"
+    },
+    "earnings_consistency_cv": {
+      "value": 70.58,
+      "source": "calculated.coefficient_of_variation_net_income",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Lower is better (more consistent)"
+    },
+    "pb_ratio": {
+      "value": 7.02,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch4_market_sentiment": {
+    "current_price": {
+      "value": 220.63,
+      "source": "alphavantage_price_daily.latest_close",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_date": {
+      "value": "2025-10-01",
+      "source": "alphavantage_price_daily.latest_date",
+      "extraction_status": "extracted"
+    },
+    "analyst_target_price": {
+      "value": "266",
+      "source": "alphavantage_overview.AnalystTargetPrice",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "analyst_consensus_rating": {
+      "strong_buy": "15",
+      "buy": "49",
+      "hold": "4",
+      "sell": "0",
+      "strong_sell": "0",
+      "source": "alphavantage_overview.AnalystRating*",
+      "extraction_status": "extracted"
+    },
+    "short_interest_pct_float": {
+      "value": 0.72,
+      "source": "finra_or_nasdaq_short_interest",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "No reliable API integration"
+    },
+    "price_vs_50dma": {
+      "value": 227.11,
+      "source": "alphavantage_overview.50DayMovingAverage",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_vs_200dma": {
+      "value": 214.7,
+      "source": "alphavantage_overview.200DayMovingAverage",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch5_ownership": {
+    "top_institutional_holders": {
+      "value": [],
+      "source": "sec_13f_filings",
+      "extraction_status": "not_implemented",
+      "reason": "No 13F integration built"
+    },
+    "insider_ownership_pct": {
+      "value": 8.445,
+      "source": "alphavantage_overview.PercentInsiders",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "institutional_ownership_pct": {
+      "value": 66.299,
+      "source": "alphavantage_overview.PercentInstitutions",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "insider_transactions_90d": {
+      "buys": null,
+      "sells": null,
+      "source": "sec_form4_insider",
+      "extraction_status": "partial",
+      "reason": "Counts only, no dollar amounts"
+    }
+  },
+  "ch6_risk_swot": {
+    "risks_from_10k": {
+      "value": [],
+      "source": "sec_10k.Item1A_RiskFactors",
+      "extraction_status": "pending"
+    },
+    "strengths": {
+      "value": [],
+      "source": "synthesized.from_description_and_metrics",
+      "extraction_status": "weak",
+      "reason": "Not extracted from filings, just keyword matching"
+    },
+    "weaknesses": {
+      "value": [],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "weak",
+      "reason": "Generic synthesis, not company-specific"
+    },
+    "opportunities": {
+      "value": [],
+      "source": "synthesized.from_description",
+      "extraction_status": "weak",
+      "reason": "Generic synthesis, not company-specific"
+    }
+  },
+  "ch7_valuation_conclusion": {
+    "dcf_value_range_low": {
+      "value": null,
+      "source": "calculated.dcf_pessimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "dcf_value_range_high": {
+      "value": null,
+      "source": "calculated.dcf_optimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "valuation_vs_price": {
+      "value": null,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": null,
+      "source": "calculated.dcf_scenarios",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "bull_case_summary": {
+      "value": [
+        "Strong ROE of 21.2% indicates excellent capital efficiency",
+        "High ROIC of 18.1% shows competitive moat and pricing power",
+        "Premium gross margin of 51.8% reflects strong brand/product differentiation",
+        "Expanding margins (+9.3pp) demonstrate operating leverage"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "bear_case_summary": {
+      "value": [
+        "Market competition and economic conditions present ongoing challenges"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "neutral_outlook": {
+      "value": "",
+      "source": "synthesized.dcf_vs_current_price",
+      "extraction_status": "extracted"
+    },
+    "recommendation": {
+      "value": "HOLD",
+      "source": "calculated.from_dcf_upside_downside",
+      "extraction_status": "extracted",
+      "interpretation": "BUY if >30% upside, SELL if >30% downside, otherwise HOLD"
+    }
+  },
+  "extraction_summary": {
+    "total_fields": 0,
+    "extracted_successfully": 0,
+    "extraction_failed": 0,
+    "not_implemented": 0,
+    "fields_by_status": {
+      "pending": [],
+      "extracted": [],
+      "broken": [],
+      "not_implemented": []
+    }
+  },
+  "provenance": {
+    "quality_gates": {
+      "passed": [
+        {
+          "gate": "SEC XBRL companyfacts retrieved",
+          "details": "CIK 0001018724 companyfacts available"
+        },
+        {
+          "gate": "Leadership identified",
+          "details": "CEO: Andy Jassy, CFO: Brian Olsavsky"
+        },
+        {
+          "gate": "EV Bridge COMPLETE",
+          "details": "Enterprise value: $2310.54B"
+        }
+      ],
+      "failed": [],
+      "warnings": []
+    }
+  }
+}

@@ -30,6 +30,7 @@ TECH_GM_MIN = 60.0   # Tech companies typically 60-85%
 TECH_GM_MAX = 85.0
 
 # Known executive officers for validation (prevents extraction errors)
+# Covers top 20 stocks by market cap (as of Oct 2025)
 KNOWN_EXECUTIVES = {
     'AAPL': {
         'CEO': 'Tim Cook',
@@ -43,9 +44,73 @@ KNOWN_EXECUTIVES = {
         'CEO': 'Jensen Huang',
         'CFO': 'Colette M. Kress'
     },
+    'GOOGL': {
+        'CEO': 'Sundar Pichai',
+        'CFO': 'Ruth Porat'
+    },
+    'GOOG': {
+        'CEO': 'Sundar Pichai',
+        'CFO': 'Ruth Porat'
+    },
+    'AMZN': {
+        'CEO': 'Andy Jassy',
+        'CFO': 'Brian Olsavsky'
+    },
+    'META': {
+        'CEO': 'Mark Zuckerberg',
+        'CFO': 'Susan Li'
+    },
     'TSLA': {
         'CEO': 'Elon Musk',
         'CFO': 'Vaibhav Taneja'
+    },
+    'BRK.B': {
+        'CEO': 'Warren Buffett',
+        'CFO': 'Mark Millard'
+    },
+    'BRK-B': {
+        'CEO': 'Warren Buffett',
+        'CFO': 'Mark Millard'
+    },
+    'LLY': {
+        'CEO': 'David Ricks',
+        'CFO': 'Anat Ashkenazi'
+    },
+    'AVGO': {
+        'CEO': 'Hock Tan',
+        'CFO': 'Kirsten Spears'
+    },
+    'JPM': {
+        'CEO': 'Jamie Dimon',
+        'CFO': 'Jeremy Barnum'
+    },
+    'V': {
+        'CEO': 'Ryan McInerney',
+        'CFO': 'Vasant Prabhu'
+    },
+    'WMT': {
+        'CEO': 'Doug McMillon',
+        'CFO': 'John David Rainey'
+    },
+    'XOM': {
+        'CEO': 'Darren Woods',
+        'CFO': 'Kathryn Mikells'
+    },
+    'UNH': {
+        'CEO': 'Andrew Witty',
+        'CFO': 'John Rex'
+    },
+    'MA': {
+        'CEO': 'Michael Miebach',
+        'CFO': 'Sachin Mehra'
+    },
+    'ORCL': {
+        'CEO': 'Safra Catz',
+        'CFO': 'Safra Catz'
+    },
+    'COST': {
+        'CEO': 'Ron Vachris',
+        'CFO': 'Gary Millerchip'
     }
 }
 

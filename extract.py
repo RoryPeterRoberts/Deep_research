@@ -1174,9 +1174,10 @@ def extract_stock_data(ticker):
 
         # Asset Turnover = Revenue / Average Total Assets
         # Using latest revenue and latest assets as approximation
-        revenue_latest = get_latest_fact_value(sec_facts, 'Revenues')
+        # Try modern tag first (post-2018), then fall back to legacy Revenues tag
+        revenue_latest = get_latest_fact_value(sec_facts, 'RevenueFromContractWithCustomerExcludingAssessedTax')
         if not revenue_latest:
-            revenue_latest = get_latest_fact_value(sec_facts, 'RevenueFromContractWithCustomerExcludingAssessedTax')
+            revenue_latest = get_latest_fact_value(sec_facts, 'Revenues')
 
         if revenue_latest and total_assets and total_assets > 0:
             asset_turnover = revenue_latest / total_assets
@@ -1730,8 +1731,9 @@ def extract_stock_data(ticker):
 
     # Add context from scenarios
     if 'dcf_scenario_analysis' in data['ch7_conclusion']:
-        scenarios = data['ch7_conclusion']['dcf_scenario_analysis']['value']
-        outlook_text += f"Bull case (${scenarios['bull_case']:.2f}) offers {scenarios['bull_upside']:.1f}% upside, while bear case (${scenarios['bear_case']:.2f}) presents {abs(scenarios['bear_downside']):.1f}% downside risk."
+        scenarios = data['ch7_conclusion']['dcf_scenario_analysis'].get('value')
+        if scenarios:
+            outlook_text += f"Bull case (${scenarios['bull_case']:.2f}) offers {scenarios['bull_upside']:.1f}% upside, while bear case (${scenarios['bear_case']:.2f}) presents {abs(scenarios['bear_downside']):.1f}% downside risk."
 
     data['ch7_conclusion']['neutral_outlook'] = {
         'value': outlook_text,
