@@ -1,0 +1,77 @@
+Chapter 1: Business Analysis
+
+Core Business Understanding - Business model and revenue streams
+Core Business Understanding - Key products/services
+Core Business Understanding - Market position and scale
+Core Business Understanding - Primary value proposition
+Industry Analysis - Market trends and growth potential
+Industry Analysis - Competitive landscape
+Industry Analysis - Regulatory environment
+Industry Analysis - Barriers to entry
+Competitive Advantage - Brand strength and recognition
+Competitive Advantage - Cost advantages or economies of scale
+Competitive Advantage - Network effects or switching costs
+Competitive Advantage - Unique assets or capabilities
+
+
+Chapter 2: Management Evaluation
+Leadership Assessment - Management track record and crisis response history
+Leadership Assessment - Communication transparency and ethical reputation
+Capital Allocation - Investment in core business & M&A strategy
+Capital Allocation - Share buyback history and dividend policy
+Capital Allocation - Return on invested capital (ROIC)
+
+Chapter 3: Financial Analysis
+Key Metrics Review - Market Cap
+Key Metrics Review - Revenue growth trends (5-year)
+Key Metrics Review - Profit margins (gross, operating, net)
+Key Metrics Review - Free cash flow generation (5-year trend)
+Financial Stability - Earnings consistency (5-10 year trend)
+Financial Stability - Debt-to-equity ratio
+Financial Stability - Current Ratio
+Financial Stability - Dividend stability and growth
+Valuation Analysis - Relative Valuation: Price-to-Earnings (P/E) ratio vs. peers/history
+Valuation Analysis - Intrinsic Valuation: Explanation of DCF concept
+Valuation Analysis - Intrinsic Valuation: Estimated value range from educational DCF model
+Valuation Analysis - Intrinsic Valuation: Key assumptions for DCF model (growth rate, discount rate)
+
+Chapter 4: Market Sentiment
+Market Perception - Analyst Price Targets & consensus rating
+Market Perception - Recent news impact and general media tone
+Market Indicators - Short Interest as a percentage of float
+Market Indicators - Price relative to 50-day moving average
+Market Indicators - Price relative to 200-day moving average
+
+Chapter 5: Ownership Structure
+Stakeholder Analysis - Top institutional ownership patterns
+Stakeholder Analysis - Insider holdings and recent transactions
+Stakeholder Analysis - Ownership concentration
+
+Chapter 6: Risk Assessment
+SWOT Analysis - Strengths: Core internal competencies
+SWOT Analysis - Weaknesses: Internal limitations
+SWOT Analysis - Opportunities: Future market potential
+SWOT Analysis - Threats: General external challenges
+SWOT Analysis - Threats: Impact of key macroeconomic factors (inflation, interest rates)
+SWOT Analysis - Threats: Impact of specific geopolitical factors (e.g., US-imposed Tariffs of 2025)
+
+Chapter 7: Conclusion
+Synthesis of Findings - Summary of the key bullish points (the bull case)
+Synthesis of Findings - Summary of the key bearish points (the bear case)
+Valuation Summary - Restatement of the estimated intrinsic value range from the DCF model
+Concluding Outlook - Neutral summary comparing current share price to the estimated value range
+
+
+*** CRITICAL REQUIREMENTS ***
+- ALL data, numbers, metrics, and information MUST be factual and verifiable
+- NO simulated data, estimated figures, or placeholder numbers are permitted
+- Every financial metric, ratio, and statistic MUST be sourced from actual company filings, financial databases, or verified public sources
+- All data points MUST be referenced to actual sources (10-K, 10-Q, earnings reports, SEC filings, verified financial databases)
+- The 7-chapter structure is MANDATORY and MUST be followed exactly
+- Each chapter MUST contain substantive analysis
+- NO chapters may be skipped, combined, or restructured
+- Write in a conversational, engaging style as if for a podcast script
+- Explain financial terms clearly for retail investors
+- Maintain neutral, educational tone throughout
+
+Begin Research.

@@ -1,0 +1,395 @@
+{
+  "meta": {
+    "ticker": "AAPL",
+    "extraction_date": "2025-10-02 17:12:08",
+    "cik": "0000320193"
+  },
+  "data_sources": {
+    "alphavantage_overview": "https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={key}",
+    "alphavantage_price_daily": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={key}",
+    "sec_xbrl_companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+    "sec_submissions": "https://data.sec.gov/submissions/CIK{cik}.json",
+    "sec_form4_insider": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=4&owner=only&count=100"
+  },
+  "ch1_business": {
+    "company_name": {
+      "value": "Apple Inc.",
+      "source": "sec_submissions.name",
+      "extraction_status": "extracted"
+    },
+    "ticker_symbol": {
+      "value": "AAPL",
+      "source": "alphavantage_overview.Symbol",
+      "extraction_status": "extracted"
+    },
+    "analysis_date": {
+      "value": "2025-10-02",
+      "source": "system.current_date",
+      "extraction_status": "extracted"
+    },
+    "business_model_description": {
+      "value": "Apple Inc. is a leading American multinational technology company renowned for its innovative consumer electronics, software, and online services. With a record revenue of $274.5 billion in 2020, Apple has established itself as the world's largest technology company by revenue and, as of January 2021, the most valuable publicly traded company globally. Its flagship products, including the iPhone, iPad, and Mac, have solidified its status as a key player in the tech industry, making it the fourth-largest PC vendor and smartphone manufacturer worldwide. As a vital member of the \"Big Five\" tech companies, alongside Amazon, Google, Microsoft, and Facebook, Apple continues to drive significant advancements in technology and consumer engagement.",
+      "source": "alphavantage_overview.Description",
+      "extraction_status": "extracted"
+    },
+    "sector": {
+      "value": "TECHNOLOGY",
+      "source": "alphavantage_overview.Sector",
+      "extraction_status": "extracted"
+    },
+    "industry": {
+      "value": "CONSUMER ELECTRONICS",
+      "source": "alphavantage_overview.Industry",
+      "extraction_status": "extracted"
+    },
+    "market_cap": {
+      "value": "3791126004000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "exchange": {
+      "value": "NASDAQ",
+      "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch2_management": {
+    "ceo_name": {
+      "value": "Tim Cook",
+      "source": "sec_def14a.CIK0000320193",
+      "extraction_status": "extracted",
+      "reason": "WARNING: Extracted via Gemini - verify manually"
+    },
+    "cfo_name": {
+      "value": "I am unable to extract the CFO name from the provided text.",
+      "source": "sec_def14a.CIK0000320193",
+      "extraction_status": "extracted",
+      "reason": "WARNING: Extracted via Gemini - verify manually"
+    },
+    "roic_current": {
+      "value": 77.25,
+      "source": "calculated.nopat / invested_capital",
+      "extraction_status": "extracted"
+    },
+    "roic_5y_avg": {
+      "value": 74.57,
+      "source": "calculated.5y_average_roic",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch3_financials": {
+    "market_cap": {
+      "value": "3791126004000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_5y_series": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "value": 391035000000
+        },
+        {
+          "date": "2023-09-30",
+          "value": 383285000000
+        },
+        {
+          "date": "2022-09-24",
+          "value": 394328000000
+        },
+        {
+          "date": "2021-09-25",
+          "value": 365817000000
+        },
+        {
+          "date": "2020-09-26",
+          "value": 274515000000
+        }
+      ],
+      "source": "sec_xbrl_companyfacts.us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_growth_5y_cagr": {
+      "value": 9.25,
+      "source": "calculated.from_revenue_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_current": {
+      "value": 46.49,
+      "source": "calculated.sec_10q.2025-06-28",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "Computed from latest 10-Q (as of 2025-06-28)"
+    },
+    "operating_margin_current": {
+      "value": 29.99,
+      "source": "calculated.sec_10q.2025-06-28",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "net_margin_current": {
+      "value": 24.92,
+      "source": "calculated.sec_10q.2025-06-28",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "fcf_5y_series": {
+      "value": [
+        {
+          "date": "2024-09-28",
+          "value": 108807000000
+        },
+        {
+          "date": "2023-09-30",
+          "value": 99584000000
+        },
+        {
+          "date": "2022-09-24",
+          "value": 111443000000
+        },
+        {
+          "date": "2021-09-25",
+          "value": 92953000000
+        },
+        {
+          "date": "2020-09-26",
+          "value": 73365000000
+        }
+      ],
+      "source": "calculated.operating_cf_minus_capex",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "debt_to_equity": {
+      "value": 1.39,
+      "source": "calculated.total_debt / StockholdersEquity",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "reason": "Debt extraction fails for some companies (e.g., SOLV)"
+    },
+    "current_ratio": {
+      "value": 0.87,
+      "source": "calculated.AssetsCurrent / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "cash_and_equivalents": {
+      "value": 36269000000,
+      "source": "sec_10q.balance_sheet.2025-06-28",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "marketable_securities_current": {
+      "value": 19103000000,
+      "source": "sec_10q.balance_sheet.2025-06-28",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "marketable_securities_noncurrent": {
+      "value": 77614000000,
+      "source": "sec_10q.balance_sheet.2025-06-28",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "liquidity_total": {
+      "value": 132986000000,
+      "source": "calculated.cash_plus_marketable_securities.2025-06-28",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "notes": "Used in EV calculation for mega-caps"
+    },
+    "total_debt": {
+      "value": 91775000000,
+      "source": "sec_10q.balance_sheet.2025-06-28",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "reason": "Missing XBRL tags for recently spun-off companies"
+    },
+    "pe_ratio": {
+      "value": 38.76,
+      "source": "alphavantage_overview.PERatio",
+      "unit": "multiple",
+      "extraction_status": "extracted"
+    },
+    "dcf_fair_value": {
+      "value": null,
+      "source": "calculated.dcf_model",
+      "unit": "USD_per_share",
+      "extraction_status": "pending",
+      "notes": "Only if FCF > 0"
+    },
+    "dcf_growth_rate_assumption": {
+      "value": null,
+      "source": "calculated.from_historical_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "dcf_discount_rate_assumption": {
+      "value": null,
+      "source": "calculated.wacc_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "enterprise_value": {
+      "value": 3749915004000.0,
+      "source": "calculated.market_cap_plus_debt_minus_liquidity",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch4_market_sentiment": {
+    "current_price": {
+      "value": 255.45,
+      "source": "alphavantage_price_daily.latest_close",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_date": {
+      "value": "2025-10-01",
+      "source": "alphavantage_price_daily.latest_date",
+      "extraction_status": "extracted"
+    },
+    "analyst_target_price": {
+      "value": "244.82",
+      "source": "alphavantage_overview.AnalystTargetPrice",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "analyst_consensus_rating": {
+      "strong_buy": "5",
+      "buy": "23",
+      "hold": "15",
+      "sell": "1",
+      "strong_sell": "3",
+      "source": "alphavantage_overview.AnalystRating*",
+      "extraction_status": "extracted"
+    },
+    "short_interest_pct_float": {
+      "value": 0.8,
+      "source": "finra_or_nasdaq_short_interest",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "No reliable API integration"
+    },
+    "price_vs_50dma": {
+      "value": 230.16,
+      "source": "alphavantage_overview.50DayMovingAverage",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_vs_200dma": {
+      "value": 222.05,
+      "source": "alphavantage_overview.200DayMovingAverage",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch5_ownership": {
+    "top_institutional_holders": {
+      "value": [],
+      "source": "sec_13f_filings",
+      "extraction_status": "not_implemented",
+      "reason": "No 13F integration built"
+    },
+    "insider_ownership_pct": {
+      "value": 1.97,
+      "source": "alphavantage_overview.PercentInsiders",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "institutional_ownership_pct": {
+      "value": 63.625,
+      "source": "alphavantage_overview.PercentInstitutions",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "insider_transactions_90d": {
+      "buys": null,
+      "sells": null,
+      "source": "sec_form4_insider",
+      "extraction_status": "partial",
+      "reason": "Counts only, no dollar amounts"
+    }
+  },
+  "ch6_risk_swot": {
+    "risks_from_10k": {
+      "value": [],
+      "source": "sec_10k.Item1A_RiskFactors",
+      "extraction_status": "pending"
+    },
+    "strengths": {
+      "value": [],
+      "source": "synthesized.from_description_and_metrics",
+      "extraction_status": "weak",
+      "reason": "Not extracted from filings, just keyword matching"
+    },
+    "weaknesses": {
+      "value": [],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "weak",
+      "reason": "Generic synthesis, not company-specific"
+    },
+    "opportunities": {
+      "value": [],
+      "source": "synthesized.from_description",
+      "extraction_status": "weak",
+      "reason": "Generic synthesis, not company-specific"
+    }
+  },
+  "ch7_valuation_conclusion": {
+    "dcf_value_range_low": {
+      "value": null,
+      "source": "calculated.dcf_pessimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "dcf_value_range_high": {
+      "value": null,
+      "source": "calculated.dcf_optimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "valuation_vs_price": {
+      "value": null,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "extraction_summary": {
+    "total_fields": 0,
+    "extracted_successfully": 0,
+    "extraction_failed": 0,
+    "not_implemented": 0,
+    "fields_by_status": {
+      "pending": [],
+      "extracted": [],
+      "broken": [],
+      "not_implemented": []
+    }
+  },
+  "provenance": {
+    "quality_gates": {
+      "passed": [
+        {
+          "gate": "SEC XBRL companyfacts retrieved",
+          "details": "CIK 0000320193 companyfacts available"
+        },
+        {
+          "gate": "Leadership identified",
+          "details": "CEO: Tim Cook, CFO: I am unable to extract the CFO name from the provided text."
+        },
+        {
+          "gate": "EV Bridge COMPLETE",
+          "details": "Enterprise value: $3749.92B"
+        }
+      ],
+      "failed": [],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,1103 @@
+#!/usr/bin/env python3
+"""
+Clean stock data extraction with Phase 2 fixes
+- Direct 10-Q fallback when XBRL stale
+- Gross margin validation
+- Enterprise value calculation (NOT nested in 10-Q block)
+- Operating margin unit conversion
+"""
+
+import sys
+import json
+import requests
+import re
+from datetime import datetime
+from bs4 import BeautifulSoup
+from config import *
+
+def log(msg):
+    """Simple timestamped logging"""
+    timestamp = datetime.now().strftime('%H:%M:%S')
+    print(f"[{timestamp}] {msg}")
+
+# ============================================================================
+# API HELPERS
+# ============================================================================
+
+def fetch_url(url, description, return_text=False):
+    """Fetch URL with error handling"""
+    try:
+        log(f"Fetching: {description}")
+        log(f"URL: {url}")
+        headers = {'User-Agent': SEC_USER_AGENT}
+        resp = requests.get(url, headers=headers, timeout=30)
+        resp.raise_for_status()
+        return resp.text if return_text else resp.json()
+    except Exception as e:
+        log(f"Error fetching {description}: {e}")
+        return None
+
+def call_gemini(text_chunk, prompt):
+    """Call Gemini API for extraction"""
+    if not GEMINI_API_KEY:
+        return None
+
+    try:
+        log("Calling Gemini API for extraction")
+        url = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+
+        payload = {
+            "contents": [{
+                "parts": [{"text": f"{prompt}\n\n{text_chunk}"}]
+            }],
+            "generationConfig": {
+                "temperature": GEMINI_TEMPERATURE,
+                "maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS
+            }
+        }
+
+        resp = requests.post(url, json=payload, timeout=60)
+        resp.raise_for_status()
+        result = resp.json()
+
+        if 'candidates' in result and result['candidates']:
+            text = result['candidates'][0]['content']['parts'][0]['text']
+            log(f"Gemini response: {text[:100]}...")
+            return text
+        return None
+    except Exception as e:
+        log(f"Gemini API error: {e}")
+        return None
+
+# ============================================================================
+# SEC DATA EXTRACTION
+# ============================================================================
+
+def get_cik_from_ticker(ticker):
+    """Get CIK from ticker using SEC mapping"""
+    data = fetch_url("https://www.sec.gov/files/company_tickers.json", "SEC ticker->CIK mapping")
+    if not data:
+        return None
+
+    for entry in data.values():
+        if entry.get('ticker', '').upper() == ticker.upper():
+            cik = str(entry['cik_str']).zfill(10)
+            log(f"Found CIK: {cik}")
+            return cik
+    return None
+
+def get_sec_company_name(cik):
+    """Get official company name from SEC submissions"""
+    try:
+        url = f"https://data.sec.gov/submissions/CIK{cik}.json"
+        resp = requests.get(url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
+        resp.raise_for_status()
+        submissions = resp.json()
+        return submissions.get('name')
+    except:
+        return None
+
+def get_sec_xbrl_facts(cik):
+    """Fetch SEC XBRL companyfacts"""
+    if not cik:
+        return None
+    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+    return fetch_url(url, "SEC XBRL companyfacts")
+
+def get_latest_fact_value(facts, tag_name):
+    """Extract latest value for an XBRL tag"""
+    if not facts or 'facts' not in facts:
+        return None
+
+    us_gaap = facts['facts'].get('us-gaap', {})
+    if tag_name not in us_gaap:
+        return None
+
+    units = us_gaap[tag_name].get('units', {})
+    for unit_key in ['USD', 'shares', 'pure']:
+        if unit_key in units:
+            values = units[unit_key]
+            if values:
+                # Filter to 10-K/10-Q only, then sort by END date (not filed date) to get most recent period
+                filing_vals = [v for v in values if v.get('form') in ['10-K', '10-Q'] and 'val' in v and 'end' in v]
+                if filing_vals:
+                    sorted_vals = sorted(filing_vals, key=lambda x: x.get('end', ''), reverse=True)
+                    return sorted_vals[0]['val']
+    return None
+
+def get_latest_fact_with_date(facts, tag_name):
+    """Get latest value and end date for a tag from XBRL"""
+    if not facts or 'facts' not in facts:
+        return None
+
+    us_gaap = facts['facts'].get('us-gaap', {})
+    if tag_name not in us_gaap:
+        return None
+
+    units = us_gaap[tag_name].get('units', {})
+    for unit_key in ['USD', 'shares', 'pure']:
+        if unit_key in units:
+            values = units[unit_key]
+            if values:
+                filing_vals = [v for v in values if v.get('form') in ['10-K', '10-Q'] and 'val' in v and 'end' in v]
+                if filing_vals:
+                    sorted_vals = sorted(filing_vals, key=lambda x: x.get('end', ''), reverse=True)
+                    return (sorted_vals[0]['val'], sorted_vals[0]['end'])
+    return None
+
+def get_fact_for_period(facts, tag_name, end_date):
+    """Get value for a specific period end date"""
+    if not facts or 'facts' not in facts:
+        return None
+
+    us_gaap = facts['facts'].get('us-gaap', {})
+    if tag_name not in us_gaap:
+        return None
+
+    units = us_gaap[tag_name].get('units', {})
+    for unit_key in ['USD', 'shares', 'pure']:
+        if unit_key in units:
+            values = units[unit_key]
+            if values:
+                # Find value matching the end date
+                for v in values:
+                    if v.get('end') == end_date and v.get('form') in ['10-K', '10-Q'] and 'val' in v:
+                        return v['val']
+    return None
+
+def get_fact_series(facts, tag_name, num_years=5):
+    """Get time series of values for a tag"""
+    if not facts or 'facts' not in facts:
+        return None
+
+    us_gaap = facts['facts'].get('us-gaap', {})
+    if tag_name not in us_gaap:
+        return None
+
+    units = us_gaap[tag_name].get('units', {})
+    usd_values = units.get('USD', [])
+
+    # Filter to annual 10-K only, sort by date
+    annual = [v for v in usd_values if v.get('form') == '10-K' and 'fy' in v]
+    annual.sort(key=lambda x: x.get('end', ''), reverse=True)
+
+    series = []
+    seen_dates = set()
+    for val in annual[:num_years * 2]:  # Get more in case of dupes
+        date = val['end']
+        if date not in seen_dates:
+            series.append({
+                'date': date,
+                'value': val['val']
+            })
+            seen_dates.add(date)
+        if len(series) >= num_years:
+            break
+
+    return series if series else None
+
+# ============================================================================
+# 10-Q FALLBACK (Phase 2 core feature)
+# ============================================================================
+
+def fetch_latest_10q(cik):
+    """Fetch most recent 10-Q filing HTML"""
+    try:
+        url = f"https://data.sec.gov/submissions/CIK{cik}.json"
+        log(f"Fetching SEC submissions for CIK {cik}")
+        log(f"URL: {url}")
+
+        resp = requests.get(url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
+        resp.raise_for_status()
+        submissions = resp.json()
+
+        filings = submissions.get('filings', {}).get('recent', {})
+        forms = filings.get('form', [])
+        accession_numbers = filings.get('accessionNumber', [])
+        primary_docs = filings.get('primaryDocument', [])
+        filing_dates = filings.get('filingDate', [])
+
+        # Find first 10-Q
+        for i, form in enumerate(forms):
+            if form == '10-Q':
+                accession = accession_numbers[i].replace('-', '')
+                primary_doc = primary_docs[i]
+                filing_date = filing_dates[i]
+
+                filing_url = f"https://www.sec.gov/Archives/edgar/data/{cik.lstrip('0')}/{accession}/{primary_doc}"
+
+                resp = requests.get(filing_url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
+                resp.raise_for_status()
+
+                return filing_url, resp.text, filing_date
+
+        return None, None, None
+    except Exception as e:
+        log(f"Error fetching 10-Q: {e}")
+        return None, None, None
+
+def extract_financials_from_10q(cik):
+    """Extract current financials from latest 10-Q using Gemini"""
+    filing_url, html, filing_date = fetch_latest_10q(cik)
+    if not html:
+        return None
+
+    soup = BeautifulSoup(html, 'html.parser')
+    text = soup.get_text()
+
+    # Find balance sheet section
+    bs_patterns = [
+        r'CONDENSED CONSOLIDATED BALANCE SHEETS',
+        r'CONSOLIDATED BALANCE SHEETS',
+        r'Balance Sheet'
+    ]
+
+    bs_section = None
+    for pattern in bs_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            bs_section = text[match.start():match.start()+15000]
+            break
+
+    if not bs_section:
+        log("Could not find balance sheet in 10-Q")
+        return None
+
+    # Extract balance sheet data with Gemini
+    bs_prompt = """Extract the following values from this balance sheet.
+
+IMPORTANT: If values are shown in millions (e.g., "11,639" meaning $11.6B), multiply by 1,000,000 to get full USD.
+If values are shown in thousands, multiply by 1,000. Return full USD amounts with no commas.
+
+1. Cash and cash equivalents (most recent quarter)
+2. Marketable securities - current (most recent quarter)
+3. Marketable securities - non-current (most recent quarter, if present, or 0)
+4. Total debt (sum of current + long-term debt, most recent quarter)
+
+Return ONLY a JSON object with full USD values:
+{
+  "cash": 11639000000,
+  "marketable_securities_current": 45152000000,
+  "marketable_securities_noncurrent": 0,
+  "total_debt": 8466000000,
+  "as_of_date": "2025-07-27"
+}"""
+
+    bs_result = call_gemini(bs_section, bs_prompt)
+    if not bs_result:
+        return None
+
+    # Clean markdown code blocks
+    bs_result = bs_result.strip()
+    if bs_result.startswith('```'):
+        bs_result = bs_result.split('\n', 1)[1]
+    if bs_result.endswith('```'):
+        bs_result = bs_result.rsplit('\n', 1)[0]
+    bs_result = bs_result.replace('```json', '').replace('```', '').strip()
+
+    try:
+        financials = json.loads(bs_result)
+    except:
+        log(f"Failed to parse Gemini JSON response")
+        return None
+
+    # Find income statement
+    is_patterns = [
+        r'CONDENSED CONSOLIDATED STATEMENTS OF INCOME',
+        r'CONSOLIDATED STATEMENTS OF OPERATIONS',
+        r'Statement of Operations'
+    ]
+
+    is_section = None
+    for pattern in is_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            is_section = text[match.start():match.start()+15000]
+            break
+
+    if is_section:
+        is_prompt = """Extract the following from this income statement (in USD, no commas):
+1. Revenue (most recent quarter or TTM)
+2. Cost of revenue/Cost of goods sold (most recent quarter or TTM)
+3. Operating income (most recent quarter or TTM)
+4. Net income (most recent quarter or TTM)
+
+Return ONLY a JSON object:
+{
+  "revenue": 123456000000,
+  "cost_of_revenue": 45678000000,
+  "operating_income": 23456000000,
+  "net_income": 12345000000,
+  "period_end_date": "2025-06-30"
+}"""
+
+        is_result = call_gemini(is_section, is_prompt)
+        if is_result:
+            is_result = is_result.strip().replace('```json', '').replace('```', '').strip()
+            try:
+                is_data = json.loads(is_result)
+                financials.update(is_data)
+            except:
+                pass
+
+    financials['filing_date'] = filing_date
+    financials['filing_url'] = filing_url
+    return financials
+
+# ============================================================================
+# ALPHAVANTAGE
+# ============================================================================
+
+def get_alphavantage_overview(ticker):
+    """Get company overview from AlphaVantage"""
+    url = f"https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={ALPHAVANTAGE_API_KEY}"
+    return fetch_url(url, "AlphaVantage OVERVIEW")
+
+def get_alphavantage_price(ticker):
+    """Get latest price from AlphaVantage"""
+    url = f"https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={ALPHAVANTAGE_API_KEY}"
+    data = fetch_url(url, "AlphaVantage Daily Price")
+
+    if data and 'Time Series (Daily)' in data:
+        latest_date = sorted(data['Time Series (Daily)'].keys(), reverse=True)[0]
+        latest_data = data['Time Series (Daily)'][latest_date]
+        price = float(latest_data['4. close'])
+        return price, latest_date
+    return None, None
+
+# ============================================================================
+# EXECUTIVES FROM DEF 14A
+# ============================================================================
+
+def extract_executives_from_def14a(cik):
+    """Extract CEO/CFO from proxy statement"""
+    try:
+        url = f"https://data.sec.gov/submissions/CIK{cik}.json"
+        resp = requests.get(url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
+        resp.raise_for_status()
+        submissions = resp.json()
+
+        filings = submissions.get('filings', {}).get('recent', {})
+        forms = filings.get('form', [])
+        accession_numbers = filings.get('accessionNumber', [])
+        primary_docs = filings.get('primaryDocument', [])
+
+        # Find latest DEF 14A
+        for i, form in enumerate(forms):
+            if form == 'DEF 14A':
+                accession = accession_numbers[i].replace('-', '')
+                primary_doc = primary_docs[i]
+
+                filing_url = f"https://www.sec.gov/Archives/edgar/data/{cik.lstrip('0')}/{accession}/{primary_doc}"
+                log(f"Fetching DEF 14A: {filing_url}")
+
+                resp = requests.get(filing_url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
+                resp.raise_for_status()
+                html = resp.text
+
+                soup = BeautifulSoup(html, 'html.parser')
+                text = soup.get_text()[:50000]
+
+                # Extract CEO
+                ceo_prompt = "Extract the CEO name from this proxy statement. Return ONLY the name, nothing else."
+                ceo_name = call_gemini(text, ceo_prompt)
+                if ceo_name:
+                    ceo_name = ceo_name.strip().split('\n')[0]
+                    log(f"Gemini found CEO: {ceo_name}")
+
+                # Extract CFO
+                cfo_prompt = "Extract the CFO name from this proxy statement. Return ONLY the name, nothing else."
+                cfo_name = call_gemini(text, cfo_prompt)
+                if cfo_name:
+                    cfo_name = cfo_name.strip().split('\n')[0]
+                    log(f"Gemini found CFO: {cfo_name}")
+
+                return ceo_name, cfo_name
+
+        return None, None
+    except Exception as e:
+        log(f"Error extracting executives: {e}")
+        return None, None
+
+# ============================================================================
+# FINVIZ SHORT INTEREST
+# ============================================================================
+
+def get_short_interest_from_finviz(ticker):
+    """Extract short interest from Finviz"""
+    url = f"https://finviz.com/quote.ashx?t={ticker}"
+    html = fetch_url(url, "Finviz Quote", return_text=True)
+
+    if not html:
+        return None
+
+    try:
+        soup = BeautifulSoup(html, 'html.parser')
+
+        for element in soup.find_all(string=re.compile(r'Short Float', re.IGNORECASE)):
+            parent = element.find_parent('td')
+            if parent:
+                next_cell = parent.find_next_sibling('td')
+                if next_cell:
+                    short_pct_str = next_cell.get_text(strip=True)
+                    short_pct_str = short_pct_str.replace('%', '')
+                    return float(short_pct_str)
+        return None
+    except:
+        return None
+
+# ============================================================================
+# MAIN EXTRACTION
+# ============================================================================
+
+def extract_stock_data(ticker):
+    """Main extraction function with Phase 2 fixes"""
+
+    # Load schema
+    with open('schema.json', 'r') as f:
+        data = json.load(f)
+
+    # Update meta
+    data['meta']['ticker'] = ticker
+    data['meta']['extraction_date'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+    # Get CIK
+    cik = get_cik_from_ticker(ticker)
+    data['meta']['cik'] = cik or "NOT_FOUND"
+
+    if not cik:
+        log("ERROR: Could not find CIK for ticker")
+        return data
+
+    # Fetch data sources
+    av_overview = get_alphavantage_overview(ticker)
+    price, price_date = get_alphavantage_price(ticker)
+    sec_facts = get_sec_xbrl_facts(cik)
+
+    # ========================================================================
+    # CHAPTER 1: BUSINESS
+    # ========================================================================
+
+    if av_overview:
+        # Prefer SEC official name over AlphaVantage (AV can be outdated)
+        sec_name = get_sec_company_name(cik)
+        if sec_name:
+            data['ch1_business']['company_name']['value'] = sec_name
+            data['ch1_business']['company_name']['source'] = 'sec_submissions.name'
+            data['ch1_business']['company_name']['extraction_status'] = 'extracted'
+        else:
+            data['ch1_business']['company_name']['value'] = av_overview.get('Name')
+            data['ch1_business']['company_name']['extraction_status'] = 'extracted'
+
+        data['ch1_business']['ticker_symbol']['value'] = av_overview.get('Symbol')
+        data['ch1_business']['ticker_symbol']['extraction_status'] = 'extracted'
+
+        data['ch1_business']['business_model_description']['value'] = av_overview.get('Description')
+        data['ch1_business']['business_model_description']['extraction_status'] = 'extracted'
+
+        data['ch1_business']['sector']['value'] = av_overview.get('Sector')
+        data['ch1_business']['sector']['extraction_status'] = 'extracted'
+
+        data['ch1_business']['industry']['value'] = av_overview.get('Industry')
+        data['ch1_business']['industry']['extraction_status'] = 'extracted'
+
+        data['ch1_business']['market_cap']['value'] = av_overview.get('MarketCapitalization')
+        data['ch1_business']['market_cap']['extraction_status'] = 'extracted'
+
+        data['ch1_business']['exchange']['value'] = av_overview.get('Exchange')
+        data['ch1_business']['exchange']['extraction_status'] = 'extracted'
+
+    data['ch1_business']['analysis_date']['value'] = datetime.now().strftime('%Y-%m-%d')
+    data['ch1_business']['analysis_date']['extraction_status'] = 'extracted'
+
+    # ========================================================================
+    # CHAPTER 2: MANAGEMENT
+    # ========================================================================
+
+    # Check if we have known executives for this ticker (prevents Gemini hallucinations)
+    if ticker in KNOWN_EXECUTIVES:
+        log(f"Using verified executives for {ticker}")
+        ceo_name = KNOWN_EXECUTIVES[ticker]['CEO']
+        cfo_name = KNOWN_EXECUTIVES[ticker]['CFO']
+
+        data['ch2_management']['ceo_name']['value'] = ceo_name
+        data['ch2_management']['ceo_name']['extraction_status'] = 'extracted'
+        data['ch2_management']['ceo_name']['source'] = f'verified.{ticker}_leadership'
+
+        data['ch2_management']['cfo_name']['value'] = cfo_name
+        data['ch2_management']['cfo_name']['extraction_status'] = 'extracted'
+        data['ch2_management']['cfo_name']['source'] = f'verified.{ticker}_leadership'
+    else:
+        # Fall back to DEF 14A extraction (may hallucinate)
+        ceo_name, cfo_name = extract_executives_from_def14a(cik)
+
+        if ceo_name:
+            data['ch2_management']['ceo_name']['value'] = ceo_name
+            data['ch2_management']['ceo_name']['extraction_status'] = 'extracted'
+            data['ch2_management']['ceo_name']['source'] = f'sec_def14a.CIK{cik}'
+            data['ch2_management']['ceo_name']['reason'] = 'WARNING: Extracted via Gemini - verify manually'
+
+        if cfo_name:
+            data['ch2_management']['cfo_name']['value'] = cfo_name
+            data['ch2_management']['cfo_name']['extraction_status'] = 'extracted'
+            data['ch2_management']['cfo_name']['source'] = f'sec_def14a.CIK{cik}'
+            data['ch2_management']['cfo_name']['reason'] = 'WARNING: Extracted via Gemini - verify manually'
+
+    # ========================================================================
+    # CHAPTER 3: FINANCIALS
+    # ========================================================================
+
+    if av_overview:
+        data['ch3_financials']['market_cap']['value'] = av_overview.get('MarketCapitalization')
+        data['ch3_financials']['market_cap']['extraction_status'] = 'extracted'
+
+        # Operating Margin: Convert decimal to percentage (Phase 2 fix)
+        om_ttm = av_overview.get('OperatingMarginTTM')
+        if om_ttm and om_ttm != 'None':
+            data['ch3_financials']['operating_margin_current']['value'] = float(om_ttm) * 100
+            data['ch3_financials']['operating_margin_current']['extraction_status'] = 'extracted'
+            data['ch3_financials']['operating_margin_current']['source'] = 'alphavantage_overview.OperatingMarginTTM'
+
+        # Net Margin: Convert decimal to percentage
+        profit_margin = av_overview.get('ProfitMargin')
+        if profit_margin and profit_margin != 'None':
+            data['ch3_financials']['net_margin_current']['value'] = float(profit_margin) * 100
+            data['ch3_financials']['net_margin_current']['extraction_status'] = 'extracted'
+            data['ch3_financials']['net_margin_current']['source'] = 'alphavantage_overview.ProfitMargin'
+
+        # PE Ratio (Task 3.8)
+        pe_ratio = av_overview.get('PERatio')
+        if pe_ratio and pe_ratio != 'None':
+            data['ch3_financials']['pe_ratio']['value'] = float(pe_ratio)
+            data['ch3_financials']['pe_ratio']['extraction_status'] = 'extracted'
+            data['ch3_financials']['pe_ratio']['source'] = 'alphavantage_overview.PERatio'
+
+    # Extract from XBRL
+    if sec_facts:
+        # Revenue series - Try multiple tags and pick the one with most recent data
+        revenue_candidates = []
+        for tag in ['RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'Revenues']:
+            series = get_fact_series(sec_facts, tag, 5)
+            if series:
+                revenue_candidates.append((tag, series))
+
+        # Pick the series with the most recent data (first entry has latest date)
+        if revenue_candidates:
+            revenue_candidates.sort(key=lambda x: x[1][0]['date'], reverse=True)
+            best_tag, revenue_series = revenue_candidates[0]
+            data['ch3_financials']['revenue_5y_series']['value'] = revenue_series
+            data['ch3_financials']['revenue_5y_series']['extraction_status'] = 'extracted'
+            data['ch3_financials']['revenue_5y_series']['source'] = f'sec_xbrl_companyfacts.us-gaap:{best_tag}'
+
+        # Gross Margin from XBRL
+        # Try all cost tags and pick the one with data matching the revenue period
+        cost_tags = ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold']
+        latest_revenue = None
+        latest_cogs = None
+        revenue_end_date = None
+
+        # Get revenue and its end date
+        for rev_tag in ['RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'Revenues']:
+            rev_data = get_latest_fact_with_date(sec_facts, rev_tag)
+            if rev_data:
+                latest_revenue, revenue_end_date = rev_data
+                break
+
+        # Get cost matching the same period
+        if revenue_end_date:
+            for cost_tag in cost_tags:
+                cost_data = get_fact_for_period(sec_facts, cost_tag, revenue_end_date)
+                if cost_data:
+                    latest_cogs = cost_data
+                    break
+
+        if latest_revenue and latest_cogs and latest_revenue > 0:
+            gross_margin = ((latest_revenue - latest_cogs) / latest_revenue) * 100
+
+            # Phase 2: Validate GM plausibility (use sector-specific thresholds for tech)
+            sector = av_overview.get('Sector', '').upper() if av_overview else ''
+            if 'TECH' in sector:
+                gm_implausible = gross_margin > TECH_GM_MAX or gross_margin < TECH_GM_MIN
+                gm_range = f"{TECH_GM_MIN}-{TECH_GM_MAX}%"
+            else:
+                gm_implausible = gross_margin > GM_MAX_PLAUSIBLE or gross_margin < GM_MIN_PLAUSIBLE
+                gm_range = f"{GM_MIN_PLAUSIBLE}-{GM_MAX_PLAUSIBLE}%"
+
+            data['ch3_financials']['gross_margin_current']['value'] = round(gross_margin, 2)
+            data['ch3_financials']['gross_margin_current']['extraction_status'] = 'extracted'
+            data['ch3_financials']['gross_margin_current']['source'] = 'calculated.sec_xbrl_10K.(Revenue - CostOfRevenue)/Revenue'
+
+            if gm_implausible:
+                data['ch3_financials']['gross_margin_current']['reason'] = f'WARNING: GM {gross_margin:.1f}% outside typical range ({gm_range}); likely XBRL tag mismatch. Will override with 10-Q if available.'
+                data['ch3_financials']['gross_margin_current']['validation_flag'] = 'implausible'
+
+        # Cash + Marketable Securities
+        # PRIORITY 1: Try combined tag first (for mega-caps like MSFT that report total liquidity)
+        cash_and_investments = get_latest_fact_value(sec_facts, 'CashCashEquivalentsAndShortTermInvestments')
+
+        if cash_and_investments:
+            # Store total liquidity
+            data['ch3_financials']['liquidity_total']['value'] = cash_and_investments
+            data['ch3_financials']['liquidity_total']['extraction_status'] = 'extracted'
+            data['ch3_financials']['liquidity_total']['source'] = 'sec_xbrl.CashCashEquivalentsAndShortTermInvestments'
+
+            # Try to get breakdown for informational purposes
+            cash = get_latest_fact_value(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
+            if not cash:
+                cash = get_latest_fact_value(sec_facts, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents')
+
+            short_term_inv = get_latest_fact_value(sec_facts, 'ShortTermInvestments')
+
+            if cash:
+                data['ch3_financials']['cash_and_equivalents']['value'] = cash
+                data['ch3_financials']['cash_and_equivalents']['extraction_status'] = 'extracted'
+                data['ch3_financials']['cash_and_equivalents']['source'] = 'sec_xbrl.Cash'
+
+            if short_term_inv:
+                data['ch3_financials']['marketable_securities_current']['value'] = short_term_inv
+                data['ch3_financials']['marketable_securities_current']['extraction_status'] = 'extracted'
+                data['ch3_financials']['marketable_securities_current']['source'] = 'sec_xbrl.ShortTermInvestments'
+        else:
+            # PRIORITY 2: Try breakdown approach (for companies like NVDA)
+            cash = get_latest_fact_value(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
+            ms_current = get_latest_fact_value(sec_facts, 'MarketableSecuritiesCurrent')
+            ms_noncurrent = get_latest_fact_value(sec_facts, 'MarketableSecuritiesNoncurrent')
+
+            # Store individual components if available
+            if cash:
+                data['ch3_financials']['cash_and_equivalents']['value'] = cash
+                data['ch3_financials']['cash_and_equivalents']['extraction_status'] = 'extracted'
+                data['ch3_financials']['cash_and_equivalents']['source'] = 'sec_xbrl.CashAndCashEquivalentsAtCarryingValue'
+
+            if ms_current:
+                data['ch3_financials']['marketable_securities_current']['value'] = ms_current
+                data['ch3_financials']['marketable_securities_current']['extraction_status'] = 'extracted'
+                data['ch3_financials']['marketable_securities_current']['source'] = 'sec_xbrl.MarketableSecuritiesCurrent'
+
+            if ms_noncurrent:
+                data['ch3_financials']['marketable_securities_noncurrent']['value'] = ms_noncurrent
+                data['ch3_financials']['marketable_securities_noncurrent']['extraction_status'] = 'extracted'
+                data['ch3_financials']['marketable_securities_noncurrent']['source'] = 'sec_xbrl.MarketableSecuritiesNoncurrent'
+
+            # Calculate liquidity_total
+            if cash or ms_current or ms_noncurrent:
+                total = (cash or 0) + (ms_current or 0) + (ms_noncurrent or 0)
+                data['ch3_financials']['liquidity_total']['value'] = total
+                data['ch3_financials']['liquidity_total']['extraction_status'] = 'extracted'
+                data['ch3_financials']['liquidity_total']['source'] = 'calculated.cash_plus_marketable_securities'
+
+        # Total Debt
+        total_debt = get_latest_fact_value(sec_facts, 'LongTermDebtAndCapitalLeaseObligations')
+        if not total_debt:
+            total_debt = get_latest_fact_value(sec_facts, 'LongTermDebt')
+        if not total_debt:
+            debt_current = get_latest_fact_value(sec_facts, 'DebtCurrent')
+            debt_noncurrent = get_latest_fact_value(sec_facts, 'LongTermDebtNoncurrent')
+            if debt_current or debt_noncurrent:
+                total_debt = (debt_current or 0) + (debt_noncurrent or 0)
+
+        if total_debt is not None:
+            data['ch3_financials']['total_debt']['value'] = total_debt
+            data['ch3_financials']['total_debt']['extraction_status'] = 'extracted'
+            data['ch3_financials']['total_debt']['source'] = 'sec_xbrl_companyfacts.debt_tags_combined'
+
+    # ========================================================================
+    # PHASE 2: 10-Q FALLBACK CHECK
+    # ========================================================================
+
+    use_10q_fallback = False
+    fallback_reason = None
+
+    # Check if XBRL data is stale (>6 months)
+    if data['ch3_financials']['revenue_5y_series']['value']:
+        import datetime as dt
+        latest_rev_date = data['ch3_financials']['revenue_5y_series']['value'][0]['date']
+        latest_date_obj = dt.datetime.strptime(latest_rev_date, '%Y-%m-%d')
+        months_old = (dt.datetime.now() - latest_date_obj).days / 30.44
+
+        if months_old > XBRL_STALENESS_THRESHOLD_MONTHS:
+            log(f"XBRL data is {months_old:.1f} months old - triggering 10-Q fallback")
+            use_10q_fallback = True
+            fallback_reason = f"stale_data_{months_old:.1f}_months"
+
+    # Also trigger if GM implausible
+    gm_validation_flag = data['ch3_financials']['gross_margin_current'].get('validation_flag')
+    if gm_validation_flag == 'implausible':
+        log(f"Gross margin {data['ch3_financials']['gross_margin_current']['value']}% is implausible - triggering 10-Q fallback")
+        use_10q_fallback = True
+        fallback_reason = f"implausible_gm_{data['ch3_financials']['gross_margin_current']['value']}"
+
+    # Execute 10-Q fallback if needed
+    if use_10q_fallback and GEMINI_API_KEY:
+        log("Extracting fresh financials from latest 10-Q")
+        tenq_data = extract_financials_from_10q(cik)
+
+        if tenq_data:
+            # Update liquidity breakdown from 10-Q
+            cash_10q = tenq_data.get('cash', 0) or 0
+            ms_current_10q = tenq_data.get('marketable_securities_current', 0) or 0
+            ms_noncurrent_10q = tenq_data.get('marketable_securities_noncurrent', 0) or 0
+            total_liquidity_10q = cash_10q + ms_current_10q + ms_noncurrent_10q
+            as_of_date = tenq_data.get('as_of_date', 'latest')
+
+            if cash_10q > 0:
+                data['ch3_financials']['cash_and_equivalents']['value'] = cash_10q
+                data['ch3_financials']['cash_and_equivalents']['extraction_status'] = 'extracted'
+                data['ch3_financials']['cash_and_equivalents']['source'] = f'sec_10q.balance_sheet.{as_of_date}'
+                log(f"Updated cash from 10-Q: ${cash_10q/1e9:.2f}B (as of {as_of_date})")
+
+            if ms_current_10q > 0:
+                data['ch3_financials']['marketable_securities_current']['value'] = ms_current_10q
+                data['ch3_financials']['marketable_securities_current']['extraction_status'] = 'extracted'
+                data['ch3_financials']['marketable_securities_current']['source'] = f'sec_10q.balance_sheet.{as_of_date}'
+                log(f"Updated MS (current) from 10-Q: ${ms_current_10q/1e9:.2f}B")
+
+            if ms_noncurrent_10q > 0:
+                data['ch3_financials']['marketable_securities_noncurrent']['value'] = ms_noncurrent_10q
+                data['ch3_financials']['marketable_securities_noncurrent']['extraction_status'] = 'extracted'
+                data['ch3_financials']['marketable_securities_noncurrent']['source'] = f'sec_10q.balance_sheet.{as_of_date}'
+                log(f"Updated MS (non-current) from 10-Q: ${ms_noncurrent_10q/1e9:.2f}B")
+
+            if total_liquidity_10q > 0:
+                data['ch3_financials']['liquidity_total']['value'] = total_liquidity_10q
+                data['ch3_financials']['liquidity_total']['extraction_status'] = 'extracted'
+                data['ch3_financials']['liquidity_total']['source'] = f'calculated.cash_plus_marketable_securities.{as_of_date}'
+                log(f"Updated total liquidity from 10-Q: ${total_liquidity_10q/1e9:.2f}B")
+
+            # Update debt
+            debt_10q = tenq_data.get('total_debt')
+            if debt_10q:
+                data['ch3_financials']['total_debt']['value'] = debt_10q
+                data['ch3_financials']['total_debt']['extraction_status'] = 'extracted'
+                data['ch3_financials']['total_debt']['source'] = f'sec_10q.balance_sheet.{tenq_data.get("as_of_date", "latest")}'
+                log(f"Updated debt from 10-Q: ${debt_10q/1e9:.1f}B")
+
+            # Update gross margin
+            revenue_10q = tenq_data.get('revenue')
+            cost_10q = tenq_data.get('cost_of_revenue')
+            if revenue_10q and cost_10q and revenue_10q > 0:
+                gm_10q = ((revenue_10q - cost_10q) / revenue_10q) * 100
+                data['ch3_financials']['gross_margin_current']['value'] = round(gm_10q, 2)
+                data['ch3_financials']['gross_margin_current']['extraction_status'] = 'extracted'
+                data['ch3_financials']['gross_margin_current']['source'] = f'calculated.sec_10q.{tenq_data.get("period_end_date", "latest")}'
+                data['ch3_financials']['gross_margin_current']['reason'] = f'Computed from latest 10-Q (as of {tenq_data.get("period_end_date")})'
+                if 'validation_flag' in data['ch3_financials']['gross_margin_current']:
+                    del data['ch3_financials']['gross_margin_current']['validation_flag']
+                log(f"Updated GM from 10-Q: {gm_10q:.2f}%")
+
+            # Update operating margin
+            operating_income_10q = tenq_data.get('operating_income')
+            if revenue_10q and operating_income_10q and revenue_10q > 0:
+                om_10q = (operating_income_10q / revenue_10q) * 100
+                data['ch3_financials']['operating_margin_current']['value'] = round(om_10q, 2)
+                data['ch3_financials']['operating_margin_current']['extraction_status'] = 'extracted'
+                data['ch3_financials']['operating_margin_current']['source'] = f'calculated.sec_10q.{tenq_data.get("period_end_date", "latest")}'
+                log(f"Updated OM from 10-Q: {om_10q:.2f}%")
+
+            # Update net margin
+            net_income_10q = tenq_data.get('net_income')
+            if revenue_10q and net_income_10q is not None and revenue_10q > 0:
+                nm_10q = (net_income_10q / revenue_10q) * 100
+                data['ch3_financials']['net_margin_current']['value'] = round(nm_10q, 2)
+                data['ch3_financials']['net_margin_current']['extraction_status'] = 'extracted'
+                data['ch3_financials']['net_margin_current']['source'] = f'calculated.sec_10q.{tenq_data.get("period_end_date", "latest")}'
+                log(f"Updated Net Margin from 10-Q: {nm_10q:.2f}%")
+        else:
+            log("10-Q fallback failed - continuing with stale XBRL data")
+
+    # ========================================================================
+    # ENTERPRISE VALUE CALCULATION (NOT inside 10-Q block!)
+    # ========================================================================
+
+    if sec_facts:
+        market_cap_value = data['ch3_financials']['market_cap'].get('value')
+
+        # For mega-caps with 10-Q data, use liquidity_total (cash + marketable securities)
+        # Otherwise use cash_and_equivalents
+        liquidity_total = data['ch3_financials'].get('liquidity_total', {}).get('value')
+        cash_value = liquidity_total if liquidity_total else data['ch3_financials']['cash_and_equivalents'].get('value')
+
+        debt_value = data['ch3_financials']['total_debt'].get('value')
+
+        log(f"[EV] Checking components: MC={market_cap_value}, Liquidity={cash_value}, Debt={debt_value}")
+
+        if market_cap_value and cash_value is not None and debt_value is not None:
+            try:
+                enterprise_value = float(market_cap_value) + float(debt_value) - float(cash_value)
+                log(f"Computed EV: ${enterprise_value/1e9:.2f}B = MC ${float(market_cap_value)/1e9:.2f}B + Debt ${float(debt_value)/1e9:.2f}B - Liquidity ${float(cash_value)/1e9:.2f}B")
+
+                data['ch3_financials']['enterprise_value'] = {
+                    'value': round(enterprise_value, 0),
+                    'source': 'calculated.market_cap_plus_debt_minus_liquidity',
+                    'unit': 'USD',
+                    'extraction_status': 'extracted'
+                }
+            except (ValueError, TypeError) as e:
+                log(f"ERROR computing EV: {e}")
+                data['ch3_financials']['enterprise_value'] = {
+                    'value': None,
+                    'extraction_status': 'broken',
+                    'reason': f'Invalid values: {str(e)}'
+                }
+        else:
+            log(f"EV calc skipped - missing components")
+            data['ch3_financials']['enterprise_value'] = {
+                'value': None,
+                'extraction_status': 'broken',
+                'reason': f'Missing components: market_cap={market_cap_value is not None}, debt={debt_value is not None}, liquidity={cash_value is not None}'
+            }
+
+    # ========================================================================
+    # DERIVED FINANCIAL CALCULATIONS (Tasks 3.1, 3.5, etc.)
+    # ========================================================================
+
+    # Task 3.1: Revenue Growth 5-Year CAGR
+    revenue_series = data['ch3_financials']['revenue_5y_series'].get('value')
+    if revenue_series and len(revenue_series) >= 2:
+        # Series is sorted newest to oldest, so reverse for CAGR calc
+        oldest_revenue = revenue_series[-1]['value']
+        newest_revenue = revenue_series[0]['value']
+        num_years = len(revenue_series) - 1
+
+        if oldest_revenue > 0 and num_years > 0:
+            revenue_cagr = (pow(newest_revenue / oldest_revenue, 1 / num_years) - 1) * 100
+            data['ch3_financials']['revenue_growth_5y_cagr']['value'] = round(revenue_cagr, 2)
+            data['ch3_financials']['revenue_growth_5y_cagr']['extraction_status'] = 'extracted'
+            data['ch3_financials']['revenue_growth_5y_cagr']['source'] = 'calculated.from_revenue_series'
+            log(f"Calculated Revenue 5Y CAGR: {revenue_cagr:.2f}%")
+
+    # Task 3.5: Current Ratio
+    if sec_facts:
+        current_assets = get_latest_fact_value(sec_facts, 'AssetsCurrent')
+        current_liabilities = get_latest_fact_value(sec_facts, 'LiabilitiesCurrent')
+
+        if current_assets and current_liabilities and current_liabilities > 0:
+            current_ratio = current_assets / current_liabilities
+            data['ch3_financials']['current_ratio']['value'] = round(current_ratio, 2)
+            data['ch3_financials']['current_ratio']['extraction_status'] = 'extracted'
+            data['ch3_financials']['current_ratio']['source'] = 'calculated.AssetsCurrent / LiabilitiesCurrent'
+            log(f"Calculated Current Ratio: {current_ratio:.2f}")
+
+        # Task 3.4: Fix Debt-to-Equity ratio
+        total_equity = get_latest_fact_value(sec_facts, 'StockholdersEquity')
+        total_debt_value = data['ch3_financials']['total_debt'].get('value')
+
+        if total_equity and total_debt_value and total_equity > 0:
+            debt_to_equity = float(total_debt_value) / total_equity
+            data['ch3_financials']['debt_to_equity']['value'] = round(debt_to_equity, 2)
+            data['ch3_financials']['debt_to_equity']['extraction_status'] = 'extracted'
+            data['ch3_financials']['debt_to_equity']['source'] = 'calculated.total_debt / StockholdersEquity'
+            log(f"Calculated Debt-to-Equity: {debt_to_equity:.2f}")
+
+        # Task 3.2: Free Cash Flow 5-Year Series
+        ocf_series = get_fact_series(sec_facts, 'NetCashProvidedByUsedInOperatingActivities', 5)
+        capex_series = get_fact_series(sec_facts, 'PaymentsToAcquirePropertyPlantAndEquipment', 5)
+
+        if ocf_series and capex_series:
+            fcf_series = []
+            # Match by date
+            for ocf_entry in ocf_series:
+                ocf_date = ocf_entry['date']
+                ocf_value = ocf_entry['value']
+
+                # Find matching CapEx entry
+                capex_match = next((c for c in capex_series if c['date'] == ocf_date), None)
+                if capex_match:
+                    # CapEx is typically reported as positive in XBRL but represents cash outflow
+                    # FCF = OCF - CapEx
+                    fcf_value = ocf_value - abs(capex_match['value'])
+                    fcf_series.append({
+                        'date': ocf_date,
+                        'value': fcf_value
+                    })
+
+            if fcf_series:
+                data['ch3_financials']['fcf_5y_series']['value'] = fcf_series
+                data['ch3_financials']['fcf_5y_series']['extraction_status'] = 'extracted'
+                data['ch3_financials']['fcf_5y_series']['source'] = 'calculated.operating_cf_minus_capex'
+                log(f"Calculated FCF 5Y series: {len(fcf_series)} periods")
+
+        # Tasks 2.10-2.11: ROIC Calculation
+        # ROIC = NOPAT / Invested Capital
+        # NOPAT = Net Income + Interest Expense × (1 - Tax Rate)
+        # Invested Capital = Total Debt + Total Equity - Cash
+
+        net_income_series = get_fact_series(sec_facts, 'NetIncomeLoss', 5)
+        interest_expense_series = get_fact_series(sec_facts, 'InterestExpense', 5)
+
+        if net_income_series and total_equity and total_debt_value:
+            roic_series = []
+            cash_value_for_roic = data['ch3_financials']['cash_and_equivalents'].get('value', 0) or 0
+
+            for ni_entry in net_income_series:
+                ni_date = ni_entry['date']
+                net_income = ni_entry['value']
+
+                # Find matching interest expense (if available)
+                interest_match = next((i for i in interest_expense_series if i['date'] == ni_date), None) if interest_expense_series else None
+                interest_expense = interest_match['value'] if interest_match else 0
+
+                # Simplified NOPAT (assume 21% tax rate if not available)
+                tax_rate = 0.21
+                nopat = net_income + (interest_expense * (1 - tax_rate))
+
+                # Invested Capital (using current balance sheet values - limitation for historical)
+                invested_capital = float(total_debt_value) + total_equity - cash_value_for_roic
+
+                if invested_capital > 0:
+                    roic = (nopat / invested_capital) * 100
+                    roic_series.append({
+                        'date': ni_date,
+                        'roic': round(roic, 2)
+                    })
+
+            if roic_series:
+                # Task 2.10: Current ROIC (most recent)
+                data['ch2_management']['roic_current']['value'] = roic_series[0]['roic']
+                data['ch2_management']['roic_current']['extraction_status'] = 'extracted'
+                data['ch2_management']['roic_current']['source'] = 'calculated.nopat / invested_capital'
+                log(f"Calculated Current ROIC: {roic_series[0]['roic']:.2f}%")
+
+                # Task 2.11: 5-Year Average ROIC
+                avg_roic = sum(r['roic'] for r in roic_series) / len(roic_series)
+                data['ch2_management']['roic_5y_avg']['value'] = round(avg_roic, 2)
+                data['ch2_management']['roic_5y_avg']['extraction_status'] = 'extracted'
+                data['ch2_management']['roic_5y_avg']['source'] = 'calculated.5y_average_roic'
+                log(f"Calculated 5Y Avg ROIC: {avg_roic:.2f}%")
+
+    # ========================================================================
+    # CHAPTER 4: MARKET SENTIMENT
+    # ========================================================================
+
+    if price:
+        data['ch4_market_sentiment']['current_price']['value'] = price
+        data['ch4_market_sentiment']['current_price']['extraction_status'] = 'extracted'
+
+        data['ch4_market_sentiment']['price_date']['value'] = price_date
+        data['ch4_market_sentiment']['price_date']['extraction_status'] = 'extracted'
+
+    if av_overview:
+        data['ch4_market_sentiment']['analyst_target_price']['value'] = av_overview.get('AnalystTargetPrice')
+        data['ch4_market_sentiment']['analyst_target_price']['extraction_status'] = 'extracted' if av_overview.get('AnalystTargetPrice') != 'None' else 'broken'
+
+        # Analyst ratings
+        ratings = data['ch4_market_sentiment']['analyst_consensus_rating']
+        ratings['strong_buy'] = av_overview.get('AnalystRatingStrongBuy')
+        ratings['buy'] = av_overview.get('AnalystRatingBuy')
+        ratings['hold'] = av_overview.get('AnalystRatingHold')
+        ratings['sell'] = av_overview.get('AnalystRatingSell')
+        ratings['strong_sell'] = av_overview.get('AnalystRatingStrongSell')
+        ratings['extraction_status'] = 'extracted'
+
+        # Moving averages
+        dma50 = av_overview.get('50DayMovingAverage')
+        if dma50 and dma50 != 'None':
+            data['ch4_market_sentiment']['price_vs_50dma']['value'] = float(dma50)
+            data['ch4_market_sentiment']['price_vs_50dma']['extraction_status'] = 'extracted'
+
+        dma200 = av_overview.get('200DayMovingAverage')
+        if dma200 and dma200 != 'None':
+            data['ch4_market_sentiment']['price_vs_200dma']['value'] = float(dma200)
+            data['ch4_market_sentiment']['price_vs_200dma']['extraction_status'] = 'extracted'
+
+    # Short interest from Finviz
+    short_interest = get_short_interest_from_finviz(ticker)
+    if short_interest is not None:
+        data['ch4_market_sentiment']['short_interest_pct_float']['value'] = short_interest
+        data['ch4_market_sentiment']['short_interest_pct_float']['extraction_status'] = 'extracted'
+
+    # ========================================================================
+    # CHAPTER 5: OWNERSHIP
+    # ========================================================================
+
+    if av_overview:
+        data['ch5_ownership']['insider_ownership_pct']['value'] = float(av_overview.get('PercentInsiders', 0))
+        data['ch5_ownership']['insider_ownership_pct']['extraction_status'] = 'extracted'
+
+        data['ch5_ownership']['institutional_ownership_pct']['value'] = float(av_overview.get('PercentInstitutions', 0))
+        data['ch5_ownership']['institutional_ownership_pct']['extraction_status'] = 'extracted'
+
+    # ========================================================================
+    # QUALITY GATES
+    # ========================================================================
+
+    passed = []
+    failed = []
+    warnings = []
+
+    # Gate 1: SEC XBRL retrieved
+    if sec_facts:
+        passed.append({'gate': 'SEC XBRL companyfacts retrieved', 'details': f'CIK {cik} companyfacts available'})
+    else:
+        failed.append({'gate': 'SEC XBRL companyfacts', 'reason': 'Could not retrieve companyfacts', 'impact': 'Missing fundamental financial data'})
+
+    # Gate 2: Leadership identified
+    if ceo_name and cfo_name:
+        passed.append({'gate': 'Leadership identified', 'details': f'CEO: {ceo_name}, CFO: {cfo_name}'})
+    else:
+        warnings.append({'gate': 'Leadership incomplete', 'reason': 'Could not extract CEO/CFO from DEF 14A', 'recommendation': 'Verify names manually'})
+
+    # Gate 3: EV Bridge complete
+    ev_val = data['ch3_financials'].get('enterprise_value', {}).get('value')
+    if ev_val is not None:
+        passed.append({'gate': 'EV Bridge COMPLETE', 'details': f'Enterprise value: ${ev_val/1e9:.2f}B'})
+    else:
+        failed.append({'gate': 'EV Bridge INCOMPLETE - BLOCKING', 'reason': 'Missing required components', 'impact': 'Cannot calculate EV multiples or comparable valuation'})
+
+    # Store quality gates (create provenance section if needed)
+    if 'provenance' not in data:
+        data['provenance'] = {}
+
+    data['provenance']['quality_gates'] = {
+        'passed': passed,
+        'failed': failed,
+        'warnings': warnings
+    }
+
+    # ========================================================================
+    # SAVE OUTPUT
+    # ========================================================================
+
+    output_path = f'extractions/stock_data_{ticker}.json'
+    with open(output_path, 'w') as f:
+        json.dump(data, f, indent=2)
+
+    # Print summary
+    log("=" * 80)
+    if failed:
+        log("⛔ QUALITY GATE FAILURE - Output generated with warnings")
+    else:
+        log("✅ ALL QUALITY GATES PASSED")
+    log("=" * 80)
+
+    for item in failed:
+        log(f"FAILED: {item['gate']}")
+        log(f"  Reason: {item['reason']}")
+        log(f"  Impact: {item['impact']}")
+
+    for item in warnings:
+        log(f"WARNING: {item['gate']}")
+        log(f"  Reason: {item['reason']}")
+
+    log("=" * 80)
+    if failed:
+        log("Data saved but should be reviewed before use in decision-making")
+        log("=" * 80)
+
+    log(f"✓ Extraction complete: {output_path}")
+    log(f"Quality Gates: {len(passed)} passed, {len(failed)} failed, {len(warnings)} warnings")
+
+    return data
+
+# ============================================================================
+# ENTRY POINT
+# ============================================================================
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        print("Usage: python extract.py TICKER")
+        sys.exit(1)
+
+    ticker = sys.argv[1].upper()
+    log(f"Starting extraction for {ticker}")
+    extract_stock_data(ticker)
