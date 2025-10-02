@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 19:05:44",
+    "extraction_date": "2025-10-02 19:22:01",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -564,10 +564,21 @@
       "extraction_status": "extracted"
     },
     "opportunities": {
-      "value": [],
-      "source": "synthesized.from_description",
-      "extraction_status": "weak",
-      "reason": "Generic synthesis, not company-specific"
+      "value": [
+        "Premium margins combined with revenue growth enable investment in new markets",
+        "Substantial free cash flow provides capital for acquisitions and R&D expansion",
+        "Conservative capital structure allows flexibility for strategic debt financing",
+        "Market leadership position enables expansion into adjacent markets"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "threats": {
+      "value": [
+        "Elevated valuation (56% premium) vulnerable to multiple contraction"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
     }
   },
   "ch7_valuation_conclusion": {

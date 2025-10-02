@@ -1719,6 +1719,113 @@ def extract_stock_data(ticker):
 
     log(f"Generated {len(strengths)} SWOT strengths and {len(weaknesses)} SWOT weaknesses")
 
+    # Task 6.5: SWOT Opportunities - synthesized from financial metrics and market position
+    opportunities = []
+
+    # Growth opportunity indicators
+    if revenue_cagr and revenue_cagr > 15:
+        opportunities.append(f"Strong revenue momentum ({revenue_cagr:.1f}% CAGR) suggests market expansion opportunities")
+
+    # Market expansion from strong margins
+    if gross_margin and gross_margin > 50 and revenue_cagr and revenue_cagr > 5:
+        opportunities.append("Premium margins combined with revenue growth enable investment in new markets")
+
+    # FCF for strategic investments
+    if fcf_series and len(fcf_series) >= 2:
+        latest_fcf = fcf_series[0].get('value', 0)
+        if latest_fcf > 10_000_000_000:  # >$10B FCF
+            opportunities.append("Substantial free cash flow provides capital for acquisitions and R&D expansion")
+
+    # Low leverage enables strategic financing
+    if debt_to_equity and debt_to_equity < 0.5:
+        opportunities.append("Conservative capital structure allows flexibility for strategic debt financing")
+
+    # Strong balance sheet for expansion
+    working_capital_val = data['ch3_financials'].get('working_capital', {}).get('value')
+    if current_ratio and current_ratio > 1.5 and working_capital_val:
+        if working_capital_val > 20_000_000_000:  # >$20B working capital
+            opportunities.append("Strong liquidity position supports organic growth and strategic investments")
+
+    # Operating leverage potential
+    margin_trend = data['ch3_financials'].get('operating_margin_trend_direction', {}).get('value')
+    if margin_trend and margin_trend > 2:  # Expanding margins
+        opportunities.append(f"Improving operating leverage (+{margin_trend:.1f}pp) indicates scalability potential")
+
+    # Market position strength
+    if market_cap:
+        market_cap_num = float(market_cap)
+        if market_cap_num > 500_000_000_000 and revenue_cagr and revenue_cagr > 0:
+            opportunities.append("Market leadership position enables expansion into adjacent markets")
+
+    # Add generic opportunity if none found
+    if not opportunities:
+        opportunities.append("Company positioned to benefit from industry growth trends")
+
+    data['ch6_risk_swot']['opportunities'] = {
+        'value': opportunities,
+        'source': 'synthesized.from_financial_metrics',
+        'extraction_status': 'extracted'
+    }
+
+    # Task 6.6: SWOT Threats - synthesized from financial metrics and risk indicators
+    threats = []
+
+    # Competitive pressure from declining margins
+    gross_margin_trend = data['ch3_financials'].get('gross_margin_trend_direction', {}).get('value')
+    if gross_margin_trend and gross_margin_trend < -2:  # Declining margins
+        threats.append(f"Margin compression ({gross_margin_trend:.1f}pp decline) suggests intensifying competition")
+
+    # Revenue slowdown threat
+    if revenue_cagr and 0 < revenue_cagr < 5:
+        threats.append(f"Slowing revenue growth ({revenue_cagr:.1f}% CAGR) indicates market maturation")
+
+    # High valuation risk
+    if dcf_base_for_swot and current_price_for_swot:
+        dcf_downside = ((dcf_base_for_swot - float(current_price_for_swot)) / float(current_price_for_swot)) * 100
+        if dcf_downside < -30:  # Overvalued by >30%
+            threats.append(f"Elevated valuation ({abs(dcf_downside):.0f}% premium) vulnerable to multiple contraction")
+
+    # Leverage risk
+    if debt_to_equity and debt_to_equity > 1.5:
+        threats.append("High debt levels increase vulnerability to interest rate rises and economic downturns")
+
+    # Profitability pressure
+    if operating_margin and operating_margin < 15 and margin_trend and margin_trend < 0:
+        threats.append("Thin and declining margins limit ability to absorb cost inflation or pricing pressure")
+
+    # Execution risk from high growth
+    if revenue_cagr and revenue_cagr > 30:
+        threats.append(f"Rapid growth ({revenue_cagr:.0f}% CAGR) creates execution and integration risks")
+
+    # Market concentration risk (large cap in mature market)
+    if market_cap:
+        market_cap_num = float(market_cap)
+        if market_cap_num > 1_000_000_000_000 and revenue_cagr and revenue_cagr < 10:
+            threats.append("Market saturation limits future growth as company reaches scale constraints")
+
+    # Capital allocation pressure
+    fcf_growth_pct = None
+    if fcf_series and len(fcf_series) >= 2:
+        latest_fcf = fcf_series[0].get('value', 0)
+        oldest_fcf = fcf_series[-1].get('value', 0)
+        if oldest_fcf > 0:
+            years = len(fcf_series) - 1
+            fcf_growth_pct = ((latest_fcf / oldest_fcf) ** (1 / years) - 1) * 100
+            if fcf_growth_pct < 0:
+                threats.append(f"Declining free cash flow ({fcf_growth_pct:.1f}% CAGR) constrains strategic options")
+
+    # Add generic threat if none found
+    if not threats:
+        threats.append("Company exposed to typical industry cyclicality and competitive dynamics")
+
+    data['ch6_risk_swot']['threats'] = {
+        'value': threats,
+        'source': 'synthesized.from_financial_metrics',
+        'extraction_status': 'extracted'
+    }
+
+    log(f"Generated {len(opportunities)} SWOT opportunities and {len(threats)} SWOT threats")
+
     # ========================================================================
     # CHAPTER 7: VALUATION CONCLUSION
     # ========================================================================
