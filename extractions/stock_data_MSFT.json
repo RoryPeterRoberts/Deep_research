@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 17:47:57",
+    "extraction_date": "2025-10-02 17:58:42",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -550,6 +550,53 @@
       "source": "calculated.fair_value_vs_current_price",
       "unit": "percentage",
       "extraction_status": "pending"
+    }
+  },
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": {
+        "bull_case": 250.95,
+        "base_case": 228.14,
+        "bear_case": 193.92,
+        "bull_upside": -51.71,
+        "bear_downside": -62.69
+      },
+      "source": "calculated.dcf_scenarios",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "assumptions": {
+        "bull_growth": "15.8%",
+        "base_growth": "13.8%",
+        "bear_growth": "10.8%"
+      }
+    },
+    "bull_case_summary": {
+      "value": [
+        "Strong ROE of 29.6% indicates excellent capital efficiency",
+        "High ROIC of 28.6% shows competitive moat and pricing power",
+        "Premium gross margin of 68.8% reflects strong brand/product differentiation",
+        "Strong FCF growth of 27.6% over 5 years"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "bear_case_summary": {
+      "value": [
+        "Stock appears overvalued by 56.1% vs DCF fair value"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "neutral_outlook": {
+      "value": "Stock trading at $519.71 appears OVERVALUED vs DCF fair value of $228.14 (56.1% downside). Bull case ($250.95) offers -51.7% upside, while bear case ($193.92) presents 62.7% downside risk.",
+      "source": "synthesized.dcf_vs_current_price",
+      "extraction_status": "extracted"
+    },
+    "recommendation": {
+      "value": "SELL",
+      "source": "calculated.from_dcf_upside_downside",
+      "extraction_status": "extracted",
+      "interpretation": "BUY if >30% upside, SELL if >30% downside, otherwise HOLD"
     }
   },
   "extraction_summary": {

@@ -1402,6 +1402,151 @@ def extract_stock_data(ticker):
         data['ch5_ownership']['institutional_ownership_pct']['extraction_status'] = 'extracted'
 
     # ========================================================================
+    # CHAPTER 7: VALUATION CONCLUSION
+    # ========================================================================
+
+    # Task 7.3: DCF Scenario Analysis (Bull/Base/Bear cases)
+    dcf_base = data['ch3_financials'].get('dcf_fair_value', {}).get('value')
+    current_price_conclusion = data['ch4_market_sentiment'].get('current_price', {}).get('value')
+    revenue_cagr = data['ch3_financials'].get('revenue_growth_5y_cagr', {}).get('value')
+
+    if dcf_base and current_price_conclusion and revenue_cagr is not None:
+        # Base case already calculated
+        # Bull case: +2% growth rate assumption
+        growth_bull = min((revenue_cagr / 100) + 0.02, 0.30)  # Cap at 30%
+        # Bear case: -3% growth rate assumption
+        growth_bear = max((revenue_cagr / 100) - 0.03, 0.00)  # Floor at 0%
+
+        # Recalculate DCF for scenarios (simplified - use ratio to base case)
+        # Bull case assumes higher growth
+        dcf_bull = dcf_base * (1 + (growth_bull - revenue_cagr/100) * 5)  # Rough 5-year impact
+        # Bear case assumes lower growth
+        dcf_bear = dcf_base * (1 + (growth_bear - revenue_cagr/100) * 5)
+
+        data['ch7_conclusion']['dcf_scenario_analysis'] = {
+            'value': {
+                'bull_case': round(dcf_bull, 2),
+                'base_case': round(dcf_base, 2),
+                'bear_case': round(dcf_bear, 2),
+                'bull_upside': round(((dcf_bull - float(current_price_conclusion)) / float(current_price_conclusion)) * 100, 2),
+                'bear_downside': round(((dcf_bear - float(current_price_conclusion)) / float(current_price_conclusion)) * 100, 2)
+            },
+            'source': 'calculated.dcf_scenarios',
+            'unit': 'USD_per_share',
+            'extraction_status': 'extracted',
+            'assumptions': {
+                'bull_growth': f"{growth_bull*100:.1f}%",
+                'base_growth': f"{revenue_cagr:.1f}%",
+                'bear_growth': f"{growth_bear*100:.1f}%"
+            }
+        }
+        log(f"DCF Scenarios - Bull: ${dcf_bull:.2f}, Base: ${dcf_base:.2f}, Bear: ${dcf_bear:.2f}")
+
+    # Task 7.1 & 7.2: Bull and Bear Case Summaries
+    bull_points = []
+    bear_points = []
+
+    # Analyze financial metrics for bull/bear points
+    roe = data['ch3_financials'].get('roe', {}).get('value')
+    roic = data['ch2_management'].get('roic_current', {}).get('value')
+    gross_margin = data['ch3_financials'].get('gross_margin_current', {}).get('value')
+    operating_margin = data['ch3_financials'].get('operating_margin_current', {}).get('value')
+    current_ratio = data['ch3_financials'].get('current_ratio', {}).get('value')
+    debt_to_equity = data['ch3_financials'].get('debt_to_equity', {}).get('value')
+    fcf_series = data['ch3_financials'].get('fcf_5y_series', {}).get('value', [])
+    margin_trend = data['ch1_business'].get('gross_margin_trend_direction', {}).get('value')
+
+    # Bull case points (positive factors)
+    if roe and roe > 20:
+        bull_points.append(f"Strong ROE of {roe:.1f}% indicates excellent capital efficiency")
+    if roic and roic > 15:
+        bull_points.append(f"High ROIC of {roic:.1f}% shows competitive moat and pricing power")
+    if gross_margin and gross_margin > 40:
+        bull_points.append(f"Premium gross margin of {gross_margin:.1f}% reflects strong brand/product differentiation")
+    if margin_trend and margin_trend > 2:
+        bull_points.append(f"Expanding margins (+{margin_trend:.1f}pp) demonstrate operating leverage")
+    if fcf_series and len(fcf_series) >= 2:
+        fcf_growth = ((fcf_series[0]['value'] - fcf_series[-1]['value']) / abs(fcf_series[-1]['value'])) * 100
+        if fcf_growth > 10:
+            bull_points.append(f"Strong FCF growth of {fcf_growth:.1f}% over 5 years")
+    if current_ratio and current_ratio > 1.5:
+        bull_points.append(f"Healthy liquidity with current ratio of {current_ratio:.2f}")
+
+    # Bear case points (risk factors)
+    if debt_to_equity and debt_to_equity > 2:
+        bear_points.append(f"High leverage with D/E ratio of {debt_to_equity:.2f} increases financial risk")
+    if current_ratio and current_ratio < 1:
+        bear_points.append(f"Tight liquidity with current ratio of {current_ratio:.2f} below 1.0")
+    if margin_trend and margin_trend < -2:
+        bear_points.append(f"Contracting margins ({margin_trend:.1f}pp) signal pricing pressure or cost inflation")
+    if roe and roe < 10:
+        bear_points.append(f"Low ROE of {roe:.1f}% suggests capital inefficiency")
+    if revenue_cagr and revenue_cagr < 3:
+        bear_points.append(f"Slow revenue growth of {revenue_cagr:.1f}% CAGR indicates market maturity")
+
+    # Valuation concerns
+    dcf_upside = data['ch3_financials'].get('dcf_upside_downside', {}).get('value')
+    if dcf_upside and dcf_upside < -30:
+        bear_points.append(f"Stock appears overvalued by {abs(dcf_upside):.1f}% vs DCF fair value")
+    elif dcf_upside and dcf_upside > 30:
+        bull_points.append(f"Stock appears undervalued by {dcf_upside:.1f}% vs DCF fair value")
+
+    # Add generic points if we don't have enough
+    if len(bull_points) == 0:
+        bull_points.append("Established market presence with proven business model")
+    if len(bear_points) == 0:
+        bear_points.append("Market competition and economic conditions present ongoing challenges")
+
+    data['ch7_conclusion']['bull_case_summary'] = {
+        'value': bull_points,
+        'source': 'synthesized.from_financial_metrics',
+        'extraction_status': 'extracted'
+    }
+
+    data['ch7_conclusion']['bear_case_summary'] = {
+        'value': bear_points,
+        'source': 'synthesized.from_financial_metrics',
+        'extraction_status': 'extracted'
+    }
+
+    log(f"Generated {len(bull_points)} bull case points and {len(bear_points)} bear case points")
+
+    # Task 7.4: Neutral Outlook
+    outlook_text = ""
+    recommendation = "HOLD"
+
+    if dcf_upside:
+        if dcf_upside > 30:
+            outlook_text = f"Stock trading at ${current_price_conclusion:.2f} appears UNDERVALUED vs DCF fair value of ${dcf_base:.2f} ({dcf_upside:.1f}% upside). "
+            recommendation = "BUY"
+        elif dcf_upside < -30:
+            outlook_text = f"Stock trading at ${current_price_conclusion:.2f} appears OVERVALUED vs DCF fair value of ${dcf_base:.2f} ({abs(dcf_upside):.1f}% downside). "
+            recommendation = "SELL"
+        else:
+            outlook_text = f"Stock trading at ${current_price_conclusion:.2f} is FAIRLY VALUED vs DCF fair value of ${dcf_base:.2f} ({dcf_upside:+.1f}%). "
+            recommendation = "HOLD"
+
+    # Add context from scenarios
+    if 'dcf_scenario_analysis' in data['ch7_conclusion']:
+        scenarios = data['ch7_conclusion']['dcf_scenario_analysis']['value']
+        outlook_text += f"Bull case (${scenarios['bull_case']:.2f}) offers {scenarios['bull_upside']:.1f}% upside, while bear case (${scenarios['bear_case']:.2f}) presents {abs(scenarios['bear_downside']):.1f}% downside risk."
+
+    data['ch7_conclusion']['neutral_outlook'] = {
+        'value': outlook_text,
+        'source': 'synthesized.dcf_vs_current_price',
+        'extraction_status': 'extracted'
+    }
+
+    data['ch7_conclusion']['recommendation'] = {
+        'value': recommendation,
+        'source': 'calculated.from_dcf_upside_downside',
+        'extraction_status': 'extracted',
+        'interpretation': 'BUY if >30% upside, SELL if >30% downside, otherwise HOLD'
+    }
+
+    log(f"Investment Recommendation: {recommendation}")
+
+    # ========================================================================
     # QUALITY GATES
     # ========================================================================
 

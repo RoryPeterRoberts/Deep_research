@@ -319,6 +319,35 @@
     }
   },
 
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": null,
+      "source": "calculated.dcf_scenarios",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "bull_case_summary": {
+      "value": null,
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "pending"
+    },
+    "bear_case_summary": {
+      "value": null,
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "pending"
+    },
+    "neutral_outlook": {
+      "value": null,
+      "source": "synthesized.dcf_vs_current_price",
+      "extraction_status": "pending"
+    },
+    "recommendation": {
+      "value": null,
+      "source": "calculated.from_dcf_upside_downside",
+      "extraction_status": "pending"
+    }
+  },
+
   "extraction_summary": {
     "total_fields": 0,
     "extracted_successfully": 0,
