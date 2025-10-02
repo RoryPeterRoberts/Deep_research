@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 18:44:08",
+    "extraction_date": "2025-10-02 18:52:52",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -377,10 +377,11 @@
       "extraction_status": "extracted"
     },
     "asset_turnover": {
-      "value": 0.46,
-      "source": "calculated.Revenue / Assets",
+      "value": 0.5,
+      "source": "calculated.Revenue / AverageAssets",
       "unit": "ratio",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "notes": "Uses average of beginning and ending period assets"
     },
     "working_capital": {
       "value": 49913000000,

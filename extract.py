@@ -1173,21 +1173,38 @@ def extract_stock_data(ticker):
             # Note: P/B ratio calculated later after current_price is fetched
 
         # Asset Turnover = Revenue / Average Total Assets
-        # Using latest revenue and latest assets as approximation
+        # Using average of beginning and ending assets for the period
         # Try modern tag first (post-2018), then fall back to legacy Revenues tag
         revenue_latest = get_latest_fact_value(sec_facts, 'RevenueFromContractWithCustomerExcludingAssessedTax')
         if not revenue_latest:
             revenue_latest = get_latest_fact_value(sec_facts, 'Revenues')
 
-        if revenue_latest and total_assets and total_assets > 0:
+        # Get asset series to calculate average
+        assets_series = get_fact_series(sec_facts, 'Assets', 2)
+
+        if revenue_latest and assets_series and len(assets_series) >= 2:
+            # Use average of most recent 2 periods (beginning and ending)
+            avg_assets = (assets_series[0]['value'] + assets_series[1]['value']) / 2
+            asset_turnover = revenue_latest / avg_assets
+            data['ch3_financials']['asset_turnover'] = {
+                'value': round(asset_turnover, 2),
+                'source': 'calculated.Revenue / AverageAssets',
+                'unit': 'ratio',
+                'extraction_status': 'extracted',
+                'notes': 'Uses average of beginning and ending period assets'
+            }
+            log(f"Calculated Asset Turnover: {asset_turnover:.2f}x (using avg assets ${avg_assets/1e9:.1f}B)")
+        elif revenue_latest and total_assets and total_assets > 0:
+            # Fallback to point-in-time if asset series not available
             asset_turnover = revenue_latest / total_assets
             data['ch3_financials']['asset_turnover'] = {
                 'value': round(asset_turnover, 2),
                 'source': 'calculated.Revenue / Assets',
                 'unit': 'ratio',
-                'extraction_status': 'extracted'
+                'extraction_status': 'extracted',
+                'notes': 'Uses point-in-time assets (series unavailable)'
             }
-            log(f"Calculated Asset Turnover: {asset_turnover:.2f}x")
+            log(f"Calculated Asset Turnover: {asset_turnover:.2f}x (point-in-time)")
 
         # Working Capital = Current Assets - Current Liabilities
         if current_assets and current_liabilities:

@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 18:44:22",
+    "extraction_date": "2025-10-02 18:52:39",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -439,10 +439,11 @@
       "extraction_status": "extracted"
     },
     "asset_turnover": {
-      "value": 0.95,
-      "source": "calculated.Revenue / Assets",
+      "value": 0.87,
+      "source": "calculated.Revenue / AverageAssets",
       "unit": "ratio",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "notes": "Uses average of beginning and ending period assets"
     },
     "working_capital": {
       "value": -18629000000,
