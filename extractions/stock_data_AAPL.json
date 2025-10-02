@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 17:58:54",
+    "extraction_date": "2025-10-02 18:07:04",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -51,6 +51,18 @@
     "exchange": {
       "value": "NASDAQ",
       "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Very Strong",
+        "score": 100,
+        "indicators": [
+          "Mega-cap valuation (>$1T) reflects exceptional market dominance",
+          "Description emphasizes market leadership: leading, largest, renowned"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
       "extraction_status": "extracted"
     },
     "gross_margin_5y_trend": {
@@ -344,32 +356,32 @@
     },
     "cash_and_equivalents": {
       "value": 36269000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_current": {
       "value": 19103000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_noncurrent": {
       "value": 77614000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "liquidity_total": {
       "value": 132986000000,
-      "source": "calculated.cash_plus_marketable_securities.2025-06-28",
+      "source": "calculated.cash_plus_marketable_securities.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted",
       "notes": "Used in EV calculation for mega-caps"
     },
     "total_debt": {
       "value": 91775000000,
-      "source": "sec_10q.balance_sheet.2025-06-28",
+      "source": "sec_10q.balance_sheet.2025-07-27",
       "unit": "USD",
       "extraction_status": "extracted",
       "reason": "Missing XBRL tags for recently spun-off companies"

@@ -510,6 +510,83 @@ def extract_stock_data(ticker):
     data['ch1_business']['analysis_date']['value'] = datetime.now().strftime('%Y-%m-%d')
     data['ch1_business']['analysis_date']['extraction_status'] = 'extracted'
 
+    # Task 1.5: Brand Strength Analysis
+    # Synthesize brand strength from: market cap, margins (pricing power), description keywords
+    brand_indicators = []
+    brand_score = 0  # 0-100 scale
+
+    # Indicator 1: Market cap size (scale advantage)
+    market_cap_val = data['ch1_business'].get('market_cap', {}).get('value')
+    if market_cap_val:
+        market_cap_num = float(market_cap_val)
+        if market_cap_num > 1_000_000_000_000:  # >$1T
+            brand_indicators.append("Mega-cap valuation (>$1T) reflects exceptional market dominance")
+            brand_score += 40
+        elif market_cap_num > 500_000_000_000:  # >$500B
+            brand_indicators.append("Large-cap leader (>$500B) with significant market presence")
+            brand_score += 30
+        elif market_cap_num > 100_000_000_000:  # >$100B
+            brand_indicators.append("Established large-cap (>$100B) with strong brand recognition")
+            brand_score += 20
+
+    # Indicator 2: Gross margin (pricing power indicator)
+    gross_margin_val = data['ch3_financials'].get('gross_margin_current', {}).get('value')
+    if gross_margin_val and gross_margin_val > 50:
+        brand_indicators.append(f"Premium gross margin ({gross_margin_val:.1f}%) indicates strong brand pricing power")
+        brand_score += 25
+    elif gross_margin_val and gross_margin_val > 40:
+        brand_indicators.append(f"Strong gross margin ({gross_margin_val:.1f}%) suggests differentiated brand positioning")
+        brand_score += 15
+
+    # Indicator 3: Description keyword analysis
+    description = data['ch1_business'].get('business_model_description', {}).get('value', '')
+    if description:
+        brand_keywords = {
+            'leading': 10, 'leader': 10, 'largest': 10, 'premier': 15, 'renowned': 15,
+            'innovative': 10, 'innovation': 10, 'iconic': 20, 'flagship': 10,
+            'dominant': 15, 'market leader': 15, 'industry leader': 15,
+            'world\'s': 10, 'global': 5, 'international': 5, 'multinational': 5
+        }
+
+        description_lower = description.lower()
+        keyword_matches = []
+        for keyword, points in brand_keywords.items():
+            if keyword in description_lower:
+                keyword_matches.append(keyword)
+                brand_score = min(brand_score + points, 100)  # Cap at 100
+
+        if keyword_matches:
+            brand_indicators.append(f"Description emphasizes market leadership: {', '.join(keyword_matches[:3])}")
+
+    # Indicator 4: Margin expansion (brand strengthening)
+    margin_trend = data['ch1_business'].get('gross_margin_trend_direction', {}).get('value')
+    if margin_trend and margin_trend > 3:
+        brand_indicators.append(f"Expanding margins (+{margin_trend:.1f}pp) signal strengthening brand power")
+        brand_score += 10
+
+    # Determine brand strength category
+    if brand_score >= 70:
+        brand_strength_category = "Very Strong"
+    elif brand_score >= 50:
+        brand_strength_category = "Strong"
+    elif brand_score >= 30:
+        brand_strength_category = "Moderate"
+    else:
+        brand_strength_category = "Developing"
+
+    # Store brand strength analysis
+    if brand_indicators:
+        data['ch1_business']['brand_strength_analysis'] = {
+            'value': {
+                'category': brand_strength_category,
+                'score': brand_score,
+                'indicators': brand_indicators
+            },
+            'source': 'synthesized.from_market_cap_margins_description',
+            'extraction_status': 'extracted'
+        }
+        log(f"Brand Strength: {brand_strength_category} (score: {brand_score}/100, {len(brand_indicators)} indicators)")
+
     # ========================================================================
     # CHAPTER 2: MANAGEMENT
     # ========================================================================

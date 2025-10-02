@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 17:58:42",
+    "extraction_date": "2025-10-02 18:07:11",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -51,6 +51,18 @@
     "exchange": {
       "value": "NASDAQ",
       "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Very Strong",
+        "score": 85,
+        "indicators": [
+          "Mega-cap valuation (>$1T) reflects exceptional market dominance",
+          "Description emphasizes market leadership: leading, innovation, dominant"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
       "extraction_status": "extracted"
     },
     "operating_margin_5y_trend": {
