@@ -393,11 +393,162 @@ Per reviewer feedback:
 
 ---
 
+## Consolidated Review (Final - Both Files Submitted)
+
+**Date**: 2025-10-02 (Final Review)
+**Files Reviewed**: EXPE + FTNT JSON outputs
+
+### Snapshot Grades
+- **EXPE**: 7/10 (core math mostly right, liquidity overstated, leadership empty)
+- **FTNT**: 7.5/10 (filing-anchored EV/margins good, leadership/ownership missing)
+
+### What's Correct (Keep It) ✅
+
+**EXPE**:
+- Cash $6.304B + ST AFS $367M match Q2-25 10-Q ✓
+- Q2-25 margins align: Rev $3.786B, OpInc $485M, NI $330M ✓
+
+**FTNT**:
+- Liquidity ≈ $4.67B matches Q2-25 disclosures ✓
+- GAAP OM ~28% matches Q2-25 ✓
+- Debt ≈ $1.0B and as-of 2025-06-30 dating correct ✓
+
+### What's Blocking Decision-Grade (Exact Fixes)
+
+| Issue | Where | Problem | Fix |
+|-------|-------|---------|-----|
+| **EXPE liquidity overstated** | `marketable_securities_noncurrent = $1.331B` → `liquidity = $8.002B` | 10-Q shows LT AFS ≈ $312M, not $1.331B. Equity holdings aren't cash-like. | Set LT AFS ≈ $312M; recompute liquidity = $6.304B + $367M + $312M = ~$6.983B |
+| **EXPE leadership missing** | `ceo_name = null`, `cfo_name = null` | Core requirement, affects credibility | CEO = Ariane Gorin, CFO = Scott Schenkel (Dec 19, 2024) |
+| **Both: no 13F Top-10** | `top_institutional_holders = []` | ETF/screener lists not acceptable; need manager-level with quarter-end | Parse SEC Form 13F Data Sets, Top-10 managers with quarter-end |
+| **Both: short interest no date** | `short_interest_pct_float` present, no date | Without Rule 4560 settlement date (15th/month-end), not audit-grade | Pull from FINRA with settlement date; otherwise omit |
+| **EXPE DCF far above fundamentals** | DCF fair value $659 with 25% 5-yr growth | Out of line with guidance (~3-5% growth); overstates upside | Cap growth to guidance-anchored levels; show range with sensitivity |
+| **FTNT leadership empty** | `ceo_name = null`, `cfo_name = null` | Missing basic requirement | CEO = Ken Xie, CFO = Christiane Ohlgart |
+
+### Quick Table: File vs. Filing
+
+| Ticker | Your JSON | Filing/IR Anchor | Verdict |
+|--------|-----------|------------------|---------|
+| EXPE LT AFS | $1.331B (in liquidity) | $312M long-term AFS at 2025-06-30 | **Fix to $312M**; remove equity from liquidity |
+| EXPE CEO/CFO | null/null | Ariane Gorin (CEO), Scott Schenkel (CFO) | **Populate both** with dates |
+| FTNT Liquidity | $4.6749B | $4.67B per 2025-06-30 filing | **Matches** ✓ |
+| FTNT GAAP OM | 28.1% (Q2-25) | 28% per IR | **Matches** ✓ |
+| Both: Short interest | % only, no date | FINRA Rule 4560 requires settlement date | **Add date** or drop |
+| Both: 13F Top-10 | Empty array | SEC Form 13F Data Sets (quarter-end) | **Implement** |
+
+### Critical Bug: EXPE Liquidity Calculation
+
+**Current (WRONG)**:
+```json
+{
+  "marketable_securities_noncurrent": {
+    "value": 1331000000,  // ← WRONG: This is "LT investments + other assets"
+    "source": "sec_xbrl.LongTermInvestments"
+  },
+  "liquidity_total": {
+    "value": 8002000000  // ← Overstated by ~$1.02B
+  }
+}
+```
+
+**Should be**:
+```json
+{
+  "marketable_securities_noncurrent": {
+    "value": 312000000,  // ← From 10-Q Note detail (AFS only)
+    "source": "sec_10q_note.available_for_sale_securities"
+  },
+  "liquidity_total": {
+    "value": 6983000000  // ← Cash $6.304B + ST AFS $367M + LT AFS $312M
+  }
+}
+```
+
+**Impact**: EV currently understated by ~$1.02B for EXPE
+
+### Leadership Extraction Fix Needed
+
+**Current (BOTH)**:
+```json
+{
+  "ceo_name": {
+    "value": null,
+    "source": "sec_def14a.leadership_table",
+    "extraction_status": "pending"
+  },
+  "cfo_name": {
+    "value": null,
+    "source": "sec_def14a.leadership_table",
+    "extraction_status": "pending"
+  }
+}
+```
+
+**Should be (EXPE)**:
+```json
+{
+  "ceo_name": {
+    "value": "Ariane Gorin",
+    "source": "expedia_group.leadership_page",
+    "extraction_status": "extracted",
+    "effective_date": "2024-05-01"
+  },
+  "cfo_name": {
+    "value": "Scott Schenkel",
+    "source": "expedia_group.leadership_page",
+    "extraction_status": "extracted",
+    "effective_date": "2024-12-19"
+  }
+}
+```
+
+**Should be (FTNT)**:
+```json
+{
+  "ceo_name": {
+    "value": "Ken Xie",
+    "source": "fortinet.executive_management",
+    "extraction_status": "extracted"
+  },
+  "cfo_name": {
+    "value": "Christiane Ohlgart",
+    "source": "fortinet.executive_management",
+    "extraction_status": "extracted"
+  }
+}
+```
+
+### Final Call
+
+**EXPE: 7/10 → 9/10 with**:
+1. Fix LT AFS to ~$312M (recompute EV)
+2. Fill CEO/CFO with dates
+3. Wire 13F Top-10 with quarter-end
+4. Add FINRA settlement date
+5. Temper DCF to guidance-anchored range
+
+**FTNT: 7.5/10 → 9/10 with**:
+1. Fill CEO/CFO (Ken Xie, Christiane Ohlgart)
+2. Wire 13F Top-10 with quarter-end
+3. Add FINRA settlement date
+
+### Fail-Closed Checklist Proposal
+
+Reviewer offered to provide JSON schema checklist that must pass before emission:
+- ✅ EV inputs/dates present
+- ✅ Leadership names populated
+- ✅ 13F Top-10 with quarter-end stamp
+- ✅ FINRA settlement date present (or metric omitted)
+
+---
+
 ## Summary
 
-Two independent reviews of different companies (FTNT, EXPE) revealed:
+Three rounds of feedback on FTNT and EXPE revealed:
 - **Same 3 blockers**: CEO/CFO, 13F, FINRA (universal infrastructure gaps)
 - **Same 3 quick wins**: Dates, periods, DCF assumptions (all reports)
-- **Company-specific bugs**: EXPE liquidity classification (need better Note parsing)
+- **Critical bugs**:
+  - EXPE liquidity overstated by $1.02B (equity investments treated as cash-like)
+  - Both leadership fields empty (Gemini extraction failure)
+  - EXPE DCF growth (25%) far exceeds guidance (3-5%)
 
-**Next Steps**: Implement Phase 1 quick wins (3.5 hours) to reach 8/10 across all reports.
+**Next Steps**: Implement Phase 1 quick wins (3.5 hours) + critical bug fixes to reach 8-9/10 across all reports.
