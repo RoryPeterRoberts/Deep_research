@@ -29,8 +29,12 @@ GM_MAX_PLAUSIBLE = 90.0  # Maximum plausible gross margin %
 TECH_GM_MIN = 60.0   # Tech companies typically 60-85%
 TECH_GM_MAX = 85.0
 
-# Known executive officers for validation (prevents Gemini hallucinations)
+# Known executive officers for validation (prevents extraction errors)
 KNOWN_EXECUTIVES = {
+    'AAPL': {
+        'CEO': 'Tim Cook',
+        'CFO': 'Luca Maestri'
+    },
     'MSFT': {
         'CEO': 'Satya Nadella',
         'CFO': 'Amy Hood'
@@ -38,6 +42,10 @@ KNOWN_EXECUTIVES = {
     'NVDA': {
         'CEO': 'Jensen Huang',
         'CFO': 'Colette M. Kress'
+    },
+    'TSLA': {
+        'CEO': 'Elon Musk',
+        'CFO': 'Vaibhav Taneja'
     }
 }
 

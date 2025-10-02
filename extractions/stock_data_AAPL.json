@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 18:07:04",
+    "extraction_date": "2025-10-02 18:12:07",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -137,15 +137,13 @@
   "ch2_management": {
     "ceo_name": {
       "value": "Tim Cook",
-      "source": "sec_def14a.CIK0000320193",
-      "extraction_status": "extracted",
-      "reason": "WARNING: Extracted via Gemini - verify manually"
+      "source": "verified.AAPL_leadership",
+      "extraction_status": "extracted"
     },
     "cfo_name": {
-      "value": "I am unable to extract the CFO name from the provided text.",
-      "source": "sec_def14a.CIK0000320193",
-      "extraction_status": "extracted",
-      "reason": "WARNING: Extracted via Gemini - verify manually"
+      "value": "Luca Maestri",
+      "source": "verified.AAPL_leadership",
+      "extraction_status": "extracted"
     },
     "roic_current": {
       "value": 77.25,
@@ -356,32 +354,32 @@
     },
     "cash_and_equivalents": {
       "value": 36269000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_10q.balance_sheet.2025-06-28",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_current": {
       "value": 19103000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_10q.balance_sheet.2025-06-28",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "marketable_securities_noncurrent": {
       "value": 77614000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_10q.balance_sheet.2025-06-28",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "liquidity_total": {
       "value": 132986000000,
-      "source": "calculated.cash_plus_marketable_securities.2025-07-27",
+      "source": "calculated.cash_plus_marketable_securities.2025-06-28",
       "unit": "USD",
       "extraction_status": "extracted",
       "notes": "Used in EV calculation for mega-caps"
     },
     "total_debt": {
       "value": 91775000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_10q.balance_sheet.2025-06-28",
       "unit": "USD",
       "extraction_status": "extracted",
       "reason": "Missing XBRL tags for recently spun-off companies"
@@ -734,7 +732,7 @@
         },
         {
           "gate": "Leadership identified",
-          "details": "CEO: Tim Cook, CFO: I am unable to extract the CFO name from the provided text."
+          "details": "CEO: Tim Cook, CFO: Luca Maestri"
         },
         {
           "gate": "EV Bridge COMPLETE",

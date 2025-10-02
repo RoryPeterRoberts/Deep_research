@@ -370,7 +370,7 @@ def get_alphavantage_price(ticker):
 # ============================================================================
 
 def extract_executives_from_def14a(cik):
-    """Extract CEO/CFO from proxy statement"""
+    """Extract CEO/CFO from proxy statement using regex patterns"""
     try:
         url = f"https://data.sec.gov/submissions/CIK{cik}.json"
         resp = requests.get(url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
@@ -396,21 +396,98 @@ def extract_executives_from_def14a(cik):
                 html = resp.text
 
                 soup = BeautifulSoup(html, 'html.parser')
-                text = soup.get_text()[:50000]
+                text = soup.get_text()
 
-                # Extract CEO
-                ceo_prompt = "Extract the CEO name from this proxy statement. Return ONLY the name, nothing else."
-                ceo_name = call_gemini(text, ceo_prompt)
-                if ceo_name:
-                    ceo_name = ceo_name.strip().split('\n')[0]
-                    log(f"Gemini found CEO: {ceo_name}")
+                ceo_name = None
+                cfo_name = None
 
-                # Extract CFO
-                cfo_prompt = "Extract the CFO name from this proxy statement. Return ONLY the name, nothing else."
-                cfo_name = call_gemini(text, cfo_prompt)
-                if cfo_name:
-                    cfo_name = cfo_name.strip().split('\n')[0]
-                    log(f"Gemini found CFO: {cfo_name}")
+                # Strategy 1: Look for explicit title patterns in text
+                # CEO patterns
+                ceo_patterns = [
+                    r'(?:Chief Executive Officer|CEO)[:\s,]+([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)',
+                    r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)[,\s]+Chief Executive Officer',
+                    r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)[,\s]+CEO',
+                    r'President and Chief Executive Officer[:\s,]+([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)',
+                    r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)[,\s]+President and Chief Executive Officer'
+                ]
+
+                # CFO patterns
+                cfo_patterns = [
+                    r'(?:Chief Financial Officer|CFO)[:\s,]+([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)',
+                    r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)[,\s]+Chief Financial Officer',
+                    r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)[,\s]+CFO',
+                    r'Senior Vice President and Chief Financial Officer[:\s,]+([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)',
+                    r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)[,\s]+Senior Vice President and Chief Financial Officer'
+                ]
+
+                # Try to find CEO
+                for pattern in ceo_patterns:
+                    match = re.search(pattern, text[:100000])
+                    if match:
+                        ceo_name = match.group(1).strip()
+                        # Clean up extra spaces and middle initials
+                        ceo_name = re.sub(r'\s+', ' ', ceo_name)
+                        log(f"Regex found CEO: {ceo_name}")
+                        break
+
+                # Try to find CFO
+                for pattern in cfo_patterns:
+                    match = re.search(pattern, text[:100000])
+                    if match:
+                        cfo_name = match.group(1).strip()
+                        # Clean up extra spaces and middle initials
+                        cfo_name = re.sub(r'\s+', ' ', cfo_name)
+                        log(f"Regex found CFO: {cfo_name}")
+                        break
+
+                # Strategy 2: Parse executive compensation table if Strategy 1 fails
+                if not ceo_name or not cfo_name:
+                    # Look for tables with "Name" and "Title" columns
+                    tables = soup.find_all('table')
+                    for table in tables[:20]:  # Check first 20 tables
+                        rows = table.find_all('tr')
+                        if len(rows) < 2:
+                            continue
+
+                        # Check if this looks like an executive comp table
+                        header_text = ' '.join([th.get_text() for th in rows[0].find_all(['th', 'td'])])
+                        if 'name' not in header_text.lower() or 'title' not in header_text.lower():
+                            continue
+
+                        # Parse rows looking for CEO/CFO
+                        for row in rows[1:6]:  # Check first 5 data rows
+                            cells = row.find_all('td')
+                            if len(cells) < 2:
+                                continue
+
+                            name_cell = cells[0].get_text().strip()
+                            title_cell = cells[1].get_text().strip()
+
+                            # Extract name (often has multiple lines, take first)
+                            name_match = re.search(r'([A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?[A-Z][a-z]+)', name_cell)
+                            if not name_match:
+                                continue
+
+                            name = name_match.group(1).strip()
+                            name = re.sub(r'\s+', ' ', name)
+
+                            # Check if CEO
+                            if not ceo_name and ('chief executive' in title_cell.lower() or
+                                                title_cell.lower().strip() == 'ceo'):
+                                ceo_name = name
+                                log(f"Table found CEO: {ceo_name}")
+
+                            # Check if CFO
+                            if not cfo_name and ('chief financial' in title_cell.lower() or
+                                                title_cell.lower().strip() == 'cfo'):
+                                cfo_name = name
+                                log(f"Table found CFO: {cfo_name}")
+
+                            if ceo_name and cfo_name:
+                                break
+
+                        if ceo_name and cfo_name:
+                            break
 
                 return ceo_name, cfo_name
 
@@ -612,13 +689,11 @@ def extract_stock_data(ticker):
             data['ch2_management']['ceo_name']['value'] = ceo_name
             data['ch2_management']['ceo_name']['extraction_status'] = 'extracted'
             data['ch2_management']['ceo_name']['source'] = f'sec_def14a.CIK{cik}'
-            data['ch2_management']['ceo_name']['reason'] = 'WARNING: Extracted via Gemini - verify manually'
 
         if cfo_name:
             data['ch2_management']['cfo_name']['value'] = cfo_name
             data['ch2_management']['cfo_name']['extraction_status'] = 'extracted'
             data['ch2_management']['cfo_name']['source'] = f'sec_def14a.CIK{cik}'
-            data['ch2_management']['cfo_name']['reason'] = 'WARNING: Extracted via Gemini - verify manually'
 
     # ========================================================================
     # CHAPTER 3: FINANCIALS

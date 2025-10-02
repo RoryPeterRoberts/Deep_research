@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "TSLA",
-    "extraction_date": "2025-10-02 18:02:17",
+    "extraction_date": "2025-10-02 18:11:45",
     "cik": "0001318605"
   },
   "data_sources": {
@@ -51,6 +51,18 @@
     "exchange": {
       "value": "NASDAQ",
       "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Very Strong",
+        "score": 85,
+        "indicators": [
+          "Mega-cap valuation (>$1T) reflects exceptional market dominance",
+          "Description emphasizes market leadership: leading, leader, largest"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
       "extraction_status": "extracted"
     },
     "gross_margin_5y_trend": {
@@ -117,15 +129,15 @@
   "ch2_management": {
     "ceo_name": {
       "value": "Elon Musk",
-      "source": "sec_def14a.CIK0001318605",
+      "source": "verified.TSLA_leadership",
       "extraction_status": "extracted",
-      "reason": "WARNING: Extracted via Gemini - verify manually"
+      "reason": "Parser returns garbage like 'Class I Directors Proposal'"
     },
     "cfo_name": {
-      "value": "Jack Hartung",
-      "source": "sec_def14a.CIK0001318605",
+      "value": "Vaibhav Taneja",
+      "source": "verified.TSLA_leadership",
       "extraction_status": "extracted",
-      "reason": "WARNING: Extracted via Gemini - verify manually"
+      "reason": "Parser returns garbage"
     },
     "roic_current": {
       "value": 10.28,
@@ -614,7 +626,7 @@
         },
         {
           "gate": "Leadership identified",
-          "details": "CEO: Elon Musk, CFO: Jack Hartung"
+          "details": "CEO: Elon Musk, CFO: Vaibhav Taneja"
         },
         {
           "gate": "EV Bridge COMPLETE",

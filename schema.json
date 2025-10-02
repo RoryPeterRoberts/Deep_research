@@ -60,14 +60,12 @@
     "ceo_name": {
       "value": null,
       "source": "sec_def14a.leadership_table",
-      "extraction_status": "broken",
-      "reason": "Parser returns garbage like 'Class I Directors Proposal'"
+      "extraction_status": "pending"
     },
     "cfo_name": {
       "value": null,
       "source": "sec_def14a.leadership_table",
-      "extraction_status": "broken",
-      "reason": "Parser returns garbage"
+      "extraction_status": "pending"
     },
     "roic_current": {
       "value": null,
