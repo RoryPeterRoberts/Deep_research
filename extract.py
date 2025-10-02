@@ -1622,6 +1622,104 @@ def extract_stock_data(ticker):
         data['ch5_ownership']['institutional_ownership_pct']['extraction_status'] = 'extracted'
 
     # ========================================================================
+    # CHAPTER 6: RISK ASSESSMENT (SWOT ANALYSIS)
+    # ========================================================================
+
+    # Task 6.3: SWOT Strengths - synthesized from financial metrics
+    strengths = []
+
+    # Financial strength indicators
+    roe = data['ch3_financials'].get('roe', {}).get('value')
+    if roe and roe > 15:
+        strengths.append(f"Strong return on equity ({roe:.1f}%) demonstrates efficient use of shareholder capital")
+
+    roic = data['ch2_management'].get('roic_current', {}).get('value')
+    if roic and roic > 12:
+        strengths.append(f"High return on invested capital ({roic:.1f}%) indicates competitive advantages and pricing power")
+
+    gross_margin = data['ch3_financials'].get('gross_margin_current', {}).get('value')
+    if gross_margin and gross_margin > 40:
+        strengths.append(f"Premium gross margins ({gross_margin:.1f}%) reflect strong brand value and operational efficiency")
+
+    revenue_cagr = data['ch3_financials'].get('revenue_growth_5y_cagr', {}).get('value')
+    if revenue_cagr and revenue_cagr > 10:
+        strengths.append(f"Consistent revenue growth ({revenue_cagr:.1f}% CAGR over 5 years) demonstrates market demand")
+
+    fcf_series = data['ch3_financials'].get('fcf_5y_series', {}).get('value', [])
+    if fcf_series and len(fcf_series) >= 2:
+        # Check if FCF is positive and growing
+        latest_fcf = fcf_series[0].get('value', 0)
+        oldest_fcf = fcf_series[-1].get('value', 0)
+        if latest_fcf > 0 and oldest_fcf > 0 and latest_fcf > oldest_fcf:
+            strengths.append("Strong and growing free cash flow generation provides financial flexibility")
+
+    interest_coverage = data['ch3_financials'].get('interest_coverage_ratio', {}).get('value')
+    if interest_coverage and interest_coverage > 5:
+        strengths.append(f"Excellent interest coverage ({interest_coverage:.1f}x) indicates low financial risk")
+
+    market_cap = data['ch1_business'].get('market_cap', {}).get('value')
+    if market_cap:
+        market_cap_num = float(market_cap)
+        if market_cap_num > 100_000_000_000:  # >$100B
+            strengths.append("Large market capitalization provides stability and access to capital markets")
+
+    # Add generic strength if we found specific ones
+    if not strengths:
+        strengths.append("Company demonstrates operational capabilities in its sector")
+
+    data['ch6_risk_swot']['strengths'] = {
+        'value': strengths,
+        'source': 'synthesized.from_financial_metrics',
+        'extraction_status': 'extracted'
+    }
+
+    # Task 6.4: SWOT Weaknesses - synthesized from financial metrics
+    weaknesses = []
+
+    # Financial weakness indicators
+    if roe and roe < 10:
+        weaknesses.append(f"Low return on equity ({roe:.1f}%) suggests inefficient capital utilization")
+
+    debt_to_equity = data['ch3_financials'].get('debt_to_equity', {}).get('value')
+    if debt_to_equity and debt_to_equity > 2:
+        weaknesses.append(f"High leverage (D/E ratio {debt_to_equity:.2f}) increases financial risk")
+
+    current_ratio = data['ch3_financials'].get('current_ratio', {}).get('value')
+    if current_ratio and current_ratio < 1:
+        weaknesses.append(f"Current ratio below 1.0 ({current_ratio:.2f}) may indicate liquidity concerns")
+
+    if interest_coverage and interest_coverage < 2.5:
+        weaknesses.append(f"Low interest coverage ({interest_coverage:.1f}x) suggests potential debt servicing challenges")
+
+    if revenue_cagr and revenue_cagr < 0:
+        weaknesses.append(f"Declining revenue ({revenue_cagr:.1f}% CAGR) indicates market share loss or sector headwinds")
+
+    operating_margin = data['ch3_financials'].get('operating_margin_current', {}).get('value')
+    if operating_margin and operating_margin < 10:
+        weaknesses.append(f"Thin operating margins ({operating_margin:.1f}%) limit profitability and flexibility")
+
+    # Valuation weakness
+    dcf_upside = None
+    dcf_base_for_swot = data['ch3_financials'].get('dcf_fair_value', {}).get('value')
+    current_price_for_swot = data['ch4_market_sentiment'].get('current_price', {}).get('value')
+    if dcf_base_for_swot and current_price_for_swot:
+        dcf_upside = ((dcf_base_for_swot - float(current_price_for_swot)) / float(current_price_for_swot)) * 100
+        if dcf_upside < -20:
+            weaknesses.append(f"Stock appears overvalued relative to DCF analysis ({abs(dcf_upside):.1f}% premium)")
+
+    # Add generic weakness if we found specific ones
+    if not weaknesses:
+        weaknesses.append("Company faces typical industry competitive pressures")
+
+    data['ch6_risk_swot']['weaknesses'] = {
+        'value': weaknesses,
+        'source': 'synthesized.from_financial_metrics',
+        'extraction_status': 'extracted'
+    }
+
+    log(f"Generated {len(strengths)} SWOT strengths and {len(weaknesses)} SWOT weaknesses")
+
+    # ========================================================================
     # CHAPTER 7: VALUATION CONCLUSION
     # ========================================================================
 

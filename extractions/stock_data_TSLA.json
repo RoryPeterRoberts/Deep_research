@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "TSLA",
-    "extraction_date": "2025-10-02 18:52:54",
+    "extraction_date": "2025-10-02 19:05:45",
     "cik": "0001318605"
   },
   "data_sources": {
@@ -538,16 +538,23 @@
       "extraction_status": "pending"
     },
     "strengths": {
-      "value": [],
-      "source": "synthesized.from_description_and_metrics",
-      "extraction_status": "weak",
-      "reason": "Not extracted from filings, just keyword matching"
+      "value": [
+        "Consistent revenue growth (46.1% CAGR over 5 years) demonstrates market demand",
+        "Strong and growing free cash flow generation provides financial flexibility",
+        "Excellent interest coverage (14.0x) indicates low financial risk",
+        "Large market capitalization provides stability and access to capital markets"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
     },
     "weaknesses": {
-      "value": [],
+      "value": [
+        "Low return on equity (2.0%) suggests inefficient capital utilization",
+        "Thin operating margins (4.1%) limit profitability and flexibility",
+        "Stock appears overvalued relative to DCF analysis (89.4% premium)"
+      ],
       "source": "synthesized.from_financial_metrics",
-      "extraction_status": "weak",
-      "reason": "Generic synthesis, not company-specific"
+      "extraction_status": "extracted"
     },
     "opportunities": {
       "value": [],

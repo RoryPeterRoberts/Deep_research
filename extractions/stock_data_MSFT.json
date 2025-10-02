@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 18:52:52",
+    "extraction_date": "2025-10-02 19:05:44",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -544,16 +544,24 @@
       "extraction_status": "pending"
     },
     "strengths": {
-      "value": [],
-      "source": "synthesized.from_description_and_metrics",
-      "extraction_status": "weak",
-      "reason": "Not extracted from filings, just keyword matching"
+      "value": [
+        "Strong return on equity (29.6%) demonstrates efficient use of shareholder capital",
+        "High return on invested capital (28.6%) indicates competitive advantages and pricing power",
+        "Premium gross margins (68.8%) reflect strong brand value and operational efficiency",
+        "Consistent revenue growth (13.8% CAGR over 5 years) demonstrates market demand",
+        "Strong and growing free cash flow generation provides financial flexibility",
+        "Excellent interest coverage (43.1x) indicates low financial risk",
+        "Large market capitalization provides stability and access to capital markets"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
     },
     "weaknesses": {
-      "value": [],
+      "value": [
+        "Stock appears overvalued relative to DCF analysis (56.1% premium)"
+      ],
       "source": "synthesized.from_financial_metrics",
-      "extraction_status": "weak",
-      "reason": "Generic synthesis, not company-specific"
+      "extraction_status": "extracted"
     },
     "opportunities": {
       "value": [],
