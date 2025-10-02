@@ -2404,3 +2404,39 @@ Same priorities as previous sessions:
 - **Ch2 Tasks 2.2-2.5, 2.7**: Complex management analysis (5 tasks)
 
 **Recommended Next**: Continue with enhancements or tackle News API integration
+
+---
+
+### Session 17 - External Feedback Analysis (FTNT Report Grade: 7/10)
+**Date**: 2025-10-02
+**External Review**: Investment-grade feedback on FTNT extraction
+**Grade**: 7/10 (solid core math, not decision-grade) → Target: 9/10
+
+#### Feedback Summary
+External reviewer scored FTNT extraction, identifying gaps between current implementation and decision-grade requirements.
+
+#### What's Working ✅
+1. **EV Bridge** - PASS (Cash $4.67B, Debt $995M match filings) - Need: as-of dates
+2. **Margins** - PASS (OM 28% matches Q2'25) - Need: period labels
+3. **Revenue** - PASS (5Y series accurate)
+
+#### What's Broken ❌
+4. **CEO/CFO** - FAIL (null/null → should be Ken Xie/Christiane Ohlgart)
+5. **13F Top-10** - FAIL (not implemented, need SEC 13F XML parser)
+6. **Short Interest Date** - FAIL (using Finviz, need FINRA settlement date)
+
+#### What's Incomplete ⚠️
+7. **ROIC** - PARTIAL (bug found, should calculate but shows null)
+8. **SWOT** - PARTIAL (generic, need 10-K Item 1A risks)
+9. **DCF** - PENDING (calculated but assumptions not visible)
+
+#### Implementation Plan
+**Phase 1 (3.5hrs → 8/10)**: Add dates, periods, fix ROIC bug, show DCF assumptions
+**Phase 2 (3-5 days → 8.5/10)**: FINRA scraper, DEF 14A parser
+**Phase 3 (5-8 days → 9-10/10)**: 13F aggregation, Item 1A parser
+
+#### Files Added
+- `FEEDBACK_RESPONSE.md`: Detailed analysis and implementation roadmap
+
+#### Next Priority
+Implement Phase 1 quick wins to reach 8/10 grade
