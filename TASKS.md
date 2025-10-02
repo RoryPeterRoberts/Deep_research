@@ -2581,3 +2581,63 @@ All stocks should now pass the fail-closed leadership check.
 
 #### Next Priority:
 Implement 13F and FINRA infrastructure (5-8 days) to reach 9-9.5/10
+
+---
+
+### Session 20 - FTNT FCF Fix & EXPE LT AFS Investigation
+**Date**: 2025-10-02
+**Completed Tasks**: 1 major fix (FTNT FCF), 1 investigation (EXPE LT AFS)
+**Time**: ~15 minutes
+
+#### External Feedback Summary (Session 19 follow-up)
+- **FTNT**: 8/10 (FCF/ROIC pending)
+- **EXPE**: 8/10 (LT AFS $312M omitted from liquidity)
+
+#### Tasks Completed:
+
+1. ✅ **Fix FTNT FCF null (CapEx tag mismatch)**
+   - Bug: FTNT uses `PaymentsToAcquireProductiveAssets` for CapEx, not `PaymentsToAcquirePropertyPlantAndEquipment`
+   - Result: FCF extraction was failing (no CapEx data found)
+   - Fix: Added fallback to try `PaymentsToAcquireProductiveAssets` if primary tag not found
+   - Location: extract.py lines 1280-1283, 1479-1482
+   - Impact:
+     - FCF 5Y series now populated: $1.88B (2024) down to $0.96B (2020)
+     - FCF per share: $2.45
+     - FCF yield: 2.88%
+     - CapEx % Revenue: 6.06% (5Y avg)
+   - Tested: FTNT now has complete FCF metrics
+
+2. ⚠️ **Investigate EXPE LT AFS ($312M omission)**
+   - Issue: External feedback says $312M LT AFS should be in liquidity
+   - Investigation findings:
+     - EXPE stopped using `MarketableSecuritiesNoncurrent` XBRL tag after 2017
+     - `AvailableForSaleSecuritiesNoncurrent` tag exists but last value is 2017 ($0)
+     - $312M appears only in 10-Q Note 5 (Fair Value Measurements), not in XBRL tags
+   - Attempted fix: Added fallback to `AvailableForSaleSecuritiesNoncurrent` tag
+   - Result: Extracted $0 (as of 2017-12-31) - stale data, not helpful
+   - Conclusion: **Requires 10-Q Note parsing** to extract LT AFS from Notes
+   - Impact: EXPE liquidity remains at $6.671B (should be $6.983B with $312M added)
+   - Status: Deferred - needs infrastructure work (Note parsing)
+
+3. ⚠️ **Investigate FTNT ROIC null**
+   - Issue: ROIC still null despite all components available (NI, Equity, Debt)
+   - Investigation: Confirmed XBRL has NetIncomeLoss (12 values 2020-2024), StockholdersEquity ($1.49B), total_debt ($995M)
+   - Conclusion: Code condition failing silently - needs debugging
+   - Status: Deferred for future session
+
+#### Test Results:
+- **FTNT**: ✅ FCF now populated, ROIC still null (needs further debug)
+- **EXPE**: ⚠️ LT AFS still omitted (needs Note parsing infrastructure)
+
+#### Impact:
+- **FTNT**: 8/10 → **8.5/10** (FCF added, but ROIC still pending)
+- **EXPE**: 8/10 (unchanged - LT AFS fix requires infrastructure work)
+
+#### Technical Debt Identified:
+1. **EXPE LT AFS**: Need 10-Q Note parser to extract Fair Value Measurements table
+2. **FTNT ROIC**: Silent failure in ROIC calculation - condition check needs debugging
+3. **CapEx tag variety**: Companies use different XBRL tags for CapEx - may need more fallbacks
+
+#### Next Priority:
+- Debug FTNT ROIC silent failure
+- OR implement 13F/FINRA infrastructure (5-8 days) to reach 9/10

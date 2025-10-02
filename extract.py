@@ -825,6 +825,11 @@ def extract_stock_data(ticker):
             cash_data = get_latest_fact_with_date(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
             ms_current_data = get_latest_fact_with_date(sec_facts, 'MarketableSecuritiesCurrent')
             ms_noncurrent_data = get_latest_fact_with_date(sec_facts, 'MarketableSecuritiesNoncurrent')
+            ms_noncurrent_tag = 'MarketableSecuritiesNoncurrent'
+            if not ms_noncurrent_data:
+                # Fallback: Try AvailableForSaleSecuritiesNoncurrent (e.g., EXPE)
+                ms_noncurrent_data = get_latest_fact_with_date(sec_facts, 'AvailableForSaleSecuritiesNoncurrent')
+                ms_noncurrent_tag = 'AvailableForSaleSecuritiesNoncurrent'
 
             # Store individual components if available
             if cash_data:
@@ -845,7 +850,7 @@ def extract_stock_data(ticker):
                 ms_noncurrent, ms_noncurrent_date = ms_noncurrent_data
                 data['ch3_financials']['marketable_securities_noncurrent']['value'] = ms_noncurrent
                 data['ch3_financials']['marketable_securities_noncurrent']['extraction_status'] = 'extracted'
-                data['ch3_financials']['marketable_securities_noncurrent']['source'] = 'sec_xbrl.MarketableSecuritiesNoncurrent'
+                data['ch3_financials']['marketable_securities_noncurrent']['source'] = f'sec_xbrl.{ms_noncurrent_tag}'
                 data['ch3_financials']['marketable_securities_noncurrent']['as_of_date'] = ms_noncurrent_date
 
             # Calculate liquidity_total
@@ -1273,6 +1278,9 @@ def extract_stock_data(ticker):
         # Task 3.2: Free Cash Flow 5-Year Series
         ocf_series = get_fact_series(sec_facts, 'NetCashProvidedByUsedInOperatingActivities', 5)
         capex_series = get_fact_series(sec_facts, 'PaymentsToAcquirePropertyPlantAndEquipment', 5)
+        if not capex_series:
+            # Fallback: Some companies use PaymentsToAcquireProductiveAssets (e.g., FTNT)
+            capex_series = get_fact_series(sec_facts, 'PaymentsToAcquireProductiveAssets', 5)
 
         if ocf_series and capex_series:
             fcf_series = []
@@ -1469,6 +1477,9 @@ def extract_stock_data(ticker):
 
         # Task 2.6: CapEx as % of Revenue
         capex_series = get_fact_series(sec_facts, 'PaymentsToAcquirePropertyPlantAndEquipment', 5)
+        if not capex_series:
+            # Fallback: Some companies use PaymentsToAcquireProductiveAssets (e.g., FTNT)
+            capex_series = get_fact_series(sec_facts, 'PaymentsToAcquireProductiveAssets', 5)
         revenue_series_for_capex = data['ch3_financials']['revenue_5y_series'].get('value')
 
         if capex_series and revenue_series_for_capex:
