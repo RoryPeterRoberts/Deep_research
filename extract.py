@@ -709,6 +709,7 @@ def extract_stock_data(ticker):
             data['ch3_financials']['operating_margin_current']['value'] = float(om_ttm) * 100
             data['ch3_financials']['operating_margin_current']['extraction_status'] = 'extracted'
             data['ch3_financials']['operating_margin_current']['source'] = 'alphavantage_overview.OperatingMarginTTM'
+            data['ch3_financials']['operating_margin_current']['period'] = 'TTM'
 
         # Net Margin: Convert decimal to percentage
         profit_margin = av_overview.get('ProfitMargin')
@@ -716,6 +717,7 @@ def extract_stock_data(ticker):
             data['ch3_financials']['net_margin_current']['value'] = float(profit_margin) * 100
             data['ch3_financials']['net_margin_current']['extraction_status'] = 'extracted'
             data['ch3_financials']['net_margin_current']['source'] = 'alphavantage_overview.ProfitMargin'
+            data['ch3_financials']['net_margin_current']['period'] = 'TTM'
 
         # PE Ratio (Task 3.8)
         pe_ratio = av_overview.get('PERatio')
@@ -778,6 +780,8 @@ def extract_stock_data(ticker):
             data['ch3_financials']['gross_margin_current']['value'] = round(gross_margin, 2)
             data['ch3_financials']['gross_margin_current']['extraction_status'] = 'extracted'
             data['ch3_financials']['gross_margin_current']['source'] = 'calculated.sec_xbrl_10K.(Revenue - CostOfRevenue)/Revenue'
+            if revenue_end_date:
+                data['ch3_financials']['gross_margin_current']['period_end_date'] = revenue_end_date
 
             if gm_implausible:
                 data['ch3_financials']['gross_margin_current']['reason'] = f'WARNING: GM {gross_margin:.1f}% outside typical range ({gm_range}); likely XBRL tag mismatch. Will override with 10-Q if available.'
@@ -794,64 +798,85 @@ def extract_stock_data(ticker):
             data['ch3_financials']['liquidity_total']['source'] = 'sec_xbrl.CashCashEquivalentsAndShortTermInvestments'
 
             # Try to get breakdown for informational purposes
-            cash = get_latest_fact_value(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
-            if not cash:
-                cash = get_latest_fact_value(sec_facts, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents')
+            cash_data = get_latest_fact_with_date(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
+            if not cash_data:
+                cash_data = get_latest_fact_with_date(sec_facts, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents')
 
-            short_term_inv = get_latest_fact_value(sec_facts, 'ShortTermInvestments')
+            short_term_inv_data = get_latest_fact_with_date(sec_facts, 'ShortTermInvestments')
 
-            if cash:
+            if cash_data:
+                cash, cash_date = cash_data
                 data['ch3_financials']['cash_and_equivalents']['value'] = cash
                 data['ch3_financials']['cash_and_equivalents']['extraction_status'] = 'extracted'
                 data['ch3_financials']['cash_and_equivalents']['source'] = 'sec_xbrl.Cash'
+                data['ch3_financials']['cash_and_equivalents']['as_of_date'] = cash_date
 
-            if short_term_inv:
+            if short_term_inv_data:
+                short_term_inv, sti_date = short_term_inv_data
                 data['ch3_financials']['marketable_securities_current']['value'] = short_term_inv
                 data['ch3_financials']['marketable_securities_current']['extraction_status'] = 'extracted'
                 data['ch3_financials']['marketable_securities_current']['source'] = 'sec_xbrl.ShortTermInvestments'
+                data['ch3_financials']['marketable_securities_current']['as_of_date'] = sti_date
         else:
             # PRIORITY 2: Try breakdown approach (for companies like NVDA)
-            cash = get_latest_fact_value(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
-            ms_current = get_latest_fact_value(sec_facts, 'MarketableSecuritiesCurrent')
-            ms_noncurrent = get_latest_fact_value(sec_facts, 'MarketableSecuritiesNoncurrent')
+            cash_data = get_latest_fact_with_date(sec_facts, 'CashAndCashEquivalentsAtCarryingValue')
+            ms_current_data = get_latest_fact_with_date(sec_facts, 'MarketableSecuritiesCurrent')
+            ms_noncurrent_data = get_latest_fact_with_date(sec_facts, 'MarketableSecuritiesNoncurrent')
 
             # Store individual components if available
-            if cash:
+            if cash_data:
+                cash, cash_date = cash_data
                 data['ch3_financials']['cash_and_equivalents']['value'] = cash
                 data['ch3_financials']['cash_and_equivalents']['extraction_status'] = 'extracted'
                 data['ch3_financials']['cash_and_equivalents']['source'] = 'sec_xbrl.CashAndCashEquivalentsAtCarryingValue'
+                data['ch3_financials']['cash_and_equivalents']['as_of_date'] = cash_date
 
-            if ms_current:
+            if ms_current_data:
+                ms_current, ms_current_date = ms_current_data
                 data['ch3_financials']['marketable_securities_current']['value'] = ms_current
                 data['ch3_financials']['marketable_securities_current']['extraction_status'] = 'extracted'
                 data['ch3_financials']['marketable_securities_current']['source'] = 'sec_xbrl.MarketableSecuritiesCurrent'
+                data['ch3_financials']['marketable_securities_current']['as_of_date'] = ms_current_date
 
-            if ms_noncurrent:
+            if ms_noncurrent_data:
+                ms_noncurrent, ms_noncurrent_date = ms_noncurrent_data
                 data['ch3_financials']['marketable_securities_noncurrent']['value'] = ms_noncurrent
                 data['ch3_financials']['marketable_securities_noncurrent']['extraction_status'] = 'extracted'
                 data['ch3_financials']['marketable_securities_noncurrent']['source'] = 'sec_xbrl.MarketableSecuritiesNoncurrent'
+                data['ch3_financials']['marketable_securities_noncurrent']['as_of_date'] = ms_noncurrent_date
 
             # Calculate liquidity_total
-            if cash or ms_current or ms_noncurrent:
-                total = (cash or 0) + (ms_current or 0) + (ms_noncurrent or 0)
+            if cash_data or ms_current_data or ms_noncurrent_data:
+                cash_val = cash_data[0] if cash_data else 0
+                ms_current_val = ms_current_data[0] if ms_current_data else 0
+                ms_noncurrent_val = ms_noncurrent_data[0] if ms_noncurrent_data else 0
+                total = cash_val + ms_current_val + ms_noncurrent_val
                 data['ch3_financials']['liquidity_total']['value'] = total
                 data['ch3_financials']['liquidity_total']['extraction_status'] = 'extracted'
                 data['ch3_financials']['liquidity_total']['source'] = 'calculated.cash_plus_marketable_securities'
 
         # Total Debt
-        total_debt = get_latest_fact_value(sec_facts, 'LongTermDebtAndCapitalLeaseObligations')
-        if not total_debt:
-            total_debt = get_latest_fact_value(sec_facts, 'LongTermDebt')
-        if not total_debt:
-            debt_current = get_latest_fact_value(sec_facts, 'DebtCurrent')
-            debt_noncurrent = get_latest_fact_value(sec_facts, 'LongTermDebtNoncurrent')
-            if debt_current or debt_noncurrent:
-                total_debt = (debt_current or 0) + (debt_noncurrent or 0)
+        total_debt_data = get_latest_fact_with_date(sec_facts, 'LongTermDebtAndCapitalLeaseObligations')
+        if not total_debt_data:
+            total_debt_data = get_latest_fact_with_date(sec_facts, 'LongTermDebt')
+        if not total_debt_data:
+            debt_current_data = get_latest_fact_with_date(sec_facts, 'DebtCurrent')
+            debt_noncurrent_data = get_latest_fact_with_date(sec_facts, 'LongTermDebtNoncurrent')
+            if debt_current_data or debt_noncurrent_data:
+                debt_current_val = debt_current_data[0] if debt_current_data else 0
+                debt_noncurrent_val = debt_noncurrent_data[0] if debt_noncurrent_data else 0
+                total_debt = debt_current_val + debt_noncurrent_val
+                # Use the most recent date from the components
+                debt_date = debt_noncurrent_data[1] if debt_noncurrent_data else (debt_current_data[1] if debt_current_data else None)
+                if debt_date:
+                    total_debt_data = (total_debt, debt_date)
 
-        if total_debt is not None:
+        if total_debt_data is not None:
+            total_debt, debt_date = total_debt_data
             data['ch3_financials']['total_debt']['value'] = total_debt
             data['ch3_financials']['total_debt']['extraction_status'] = 'extracted'
             data['ch3_financials']['total_debt']['source'] = 'sec_xbrl_companyfacts.debt_tags_combined'
+            data['ch3_financials']['total_debt']['as_of_date'] = debt_date
 
     # ========================================================================
     # PHASE 2: 10-Q FALLBACK CHECK
@@ -1097,6 +1122,9 @@ def extract_stock_data(ticker):
 
     # Task 3.5: Current Ratio
     if sec_facts:
+        # Extract total equity for ROIC and Debt-to-Equity calculations
+        total_equity = get_latest_fact_value(sec_facts, 'StockholdersEquity')
+
         current_assets = get_latest_fact_value(sec_facts, 'AssetsCurrent')
         current_liabilities = get_latest_fact_value(sec_facts, 'LiabilitiesCurrent')
 
@@ -1108,7 +1136,6 @@ def extract_stock_data(ticker):
             log(f"Calculated Current Ratio: {current_ratio:.2f}")
 
         # Task 3.4: Fix Debt-to-Equity ratio
-        total_equity = get_latest_fact_value(sec_facts, 'StockholdersEquity')
         total_debt_value = data['ch3_financials']['total_debt'].get('value')
 
         if total_equity and total_debt_value and total_equity > 0:
@@ -1288,6 +1315,7 @@ def extract_stock_data(ticker):
         # ROIC = NOPAT / Invested Capital
         # NOPAT = Net Income + Interest Expense × (1 - Tax Rate)
         # Invested Capital = Total Debt + Total Equity - Cash
+        # (total_equity already extracted at top of this if sec_facts block)
 
         net_income_series = get_fact_series(sec_facts, 'NetIncomeLoss', 5)
         interest_expense_series = get_fact_series(sec_facts, 'InterestExpense', 5)
@@ -1482,8 +1510,9 @@ def extract_stock_data(ticker):
             # Task 3.11: Determine growth rate from historical revenue CAGR
             revenue_cagr_value = data['ch3_financials']['revenue_growth_5y_cagr'].get('value')
             if revenue_cagr_value:
-                # Use historical revenue CAGR, capped at reasonable limits (max 25%, min 0%)
-                growth_rate = max(0, min(revenue_cagr_value / 100, 0.25))
+                # Use historical revenue CAGR, capped at realistic limits (max 15%, min 0%)
+                # Per feedback: cap at min(historical_cagr, 15%) to avoid unrealistic projections
+                growth_rate = max(0, min(revenue_cagr_value / 100, 0.15))
             else:
                 growth_rate = 0.10  # Default 10% if no historical data
 

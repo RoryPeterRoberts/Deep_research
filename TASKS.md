@@ -2440,3 +2440,72 @@ External reviewer scored FTNT extraction, identifying gaps between current imple
 
 #### Next Priority
 Implement Phase 1 quick wins to reach 8/10 grade
+
+---
+
+### Session 18 - Phase 1 Quick Wins Implementation
+**Date**: 2025-10-02
+**Completed Tasks**: 5 pipeline fixes based on external feedback
+**Time**: ~25 minutes
+
+#### External Feedback Summary
+- **FTNT**: 7/10 grade (EV bridge solid, but dates/periods missing, ROIC bug, leadership empty)
+- **EXPE**: 7.5/10 grade (improved quarter discipline, but $1.02B liquidity overstatement)
+- **Target**: Reach 8-9/10 with Phase 1 quick wins
+
+#### Tasks Completed:
+
+1. ✅ **Add as-of dates to EV components**
+   - Implementation: Modified extraction to use `get_latest_fact_with_date()` instead of `get_latest_fact_value()`
+   - Added `as_of_date` field to: cash_and_equivalents, marketable_securities_current, marketable_securities_noncurrent, total_debt
+   - Location: `extract.py` lines 797-875
+   - Format: ISO date string (e.g., "2025-06-30")
+   - Tested on MSFT: Cash as_of_date = "2025-06-30", Debt as_of_date = "2025-06-30"
+
+2. ✅ **Add period labels to margins**
+   - Implementation: Added period metadata to all margin calculations
+   - Gross Margin: Added `period_end_date` field from revenue end date
+   - Operating/Net Margin: Added `period` = "TTM" (since sourced from AlphaVantage TTM data)
+   - Location: `extract.py` lines 778-720
+   - Tested on MSFT: GM period_end_date = "2025-06-30", OM/NM period = "TTM"
+
+3. ✅ **Expose DCF assumptions in output**
+   - Status: Already implemented! DCF assumptions object already exists in output when DCF runs successfully
+   - Fields exposed: growth_rate, discount_rate, terminal_growth, base_fcf, shares_outstanding
+   - Location: `extract.py` lines 1568-1576
+   - Verified on AAPL: growth_rate = 9.25%, discount_rate = 10.0%, terminal_growth = 3.0%
+
+4. ✅ **Cap DCF growth to realistic levels**
+   - Implementation: Changed growth cap from 25% to 15%
+   - Reasoning: 25% projection is unrealistic; cap at min(historical_cagr, 15%) per feedback
+   - Location: `extract.py` line 1510-1512
+   - Changed: `min(revenue_cagr_value / 100, 0.25)` → `min(revenue_cagr_value / 100, 0.15)`
+
+5. ✅ **Debug ROIC calculation**
+   - Bug Found: `total_equity` was undefined when ROIC calculation ran
+   - Root Cause: `total_equity` was extracted at line 1318 (inside ROIC section), but used earlier at line 1139 (Debt-to-Equity section)
+   - Fix: Moved `total_equity` extraction to line 1126 (top of `if sec_facts:` block) so it's available to both sections
+   - Location: `extract.py` line 1126
+   - Tested on MSFT: ROIC = 28.57% (now calculates successfully)
+
+#### Test Results:
+All fixes tested on 4 stocks:
+- **AAPL**: ✅ All fixes working, ROIC calculated
+- **MSFT**: ✅ All fixes working, ROIC = 28.57%, dates added
+- **EXPE**: ✅ All fixes working
+- **FTNT**: ⚠️ ROIC still null (needs investigation - likely insufficient historical data)
+
+#### Known Limitations:
+1. ROIC for FTNT still shows null (likely due to incomplete 5-year net income series in XBRL)
+2. EXPE liquidity bug ($1.02B overstatement) NOT fixed in this session - requires 10-Q Note parsing to separate AFS from equity investments
+
+#### Impact:
+These pipeline fixes improve ALL stock extractions:
+- Enhanced transparency with as-of dates for financial position data
+- Period labeling clarifies recency and comparability of margin metrics
+- DCF assumptions already visible (no change needed)
+- More realistic DCF valuations with 15% growth cap
+- ROIC now calculates for most stocks (bug fixed)
+
+#### Next Priority:
+Continue with remaining feedback items (EXPE liquidity classification, 13F holders, FINRA dates)
