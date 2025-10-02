@@ -1268,6 +1268,22 @@ def extract_stock_data(ticker):
                 data['ch3_financials']['fcf_5y_series']['source'] = 'calculated.operating_cf_minus_capex'
                 log(f"Calculated FCF 5Y series: {len(fcf_series)} periods")
 
+                # Enhancement: FCF per Share (latest FCF / shares outstanding)
+                shares_for_fcf = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
+                if not shares_for_fcf:
+                    shares_for_fcf = get_latest_fact_value(sec_facts, 'CommonStockSharesOutstanding')
+
+                if shares_for_fcf and len(fcf_series) > 0:
+                    latest_fcf = fcf_series[0]['value']
+                    fcf_per_share = latest_fcf / shares_for_fcf
+                    data['ch3_financials']['fcf_per_share'] = {
+                        'value': round(fcf_per_share, 2),
+                        'source': 'calculated.fcf / shares_outstanding',
+                        'unit': 'USD_per_share',
+                        'extraction_status': 'extracted'
+                    }
+                    log(f"Calculated FCF per Share: ${fcf_per_share:.2f}")
+
         # Tasks 2.10-2.11: ROIC Calculation
         # ROIC = NOPAT / Invested Capital
         # NOPAT = Net Income + Interest Expense × (1 - Tax Rate)
@@ -1596,6 +1612,21 @@ def extract_stock_data(ticker):
                     'extraction_status': 'extracted'
                 }
                 log(f"Calculated Dividend Yield: {dividend_yield:.2f}%")
+
+        # Enhancement: FCF Yield (latest FCF / market cap)
+        market_cap = data['ch1_business'].get('market_cap', {}).get('value')
+        fcf_series = data['ch3_financials'].get('fcf_5y_series', {}).get('value')
+        if market_cap and fcf_series and len(fcf_series) > 0:
+            latest_fcf = fcf_series[0].get('value', 0)
+            if latest_fcf > 0:
+                fcf_yield = (latest_fcf / float(market_cap)) * 100
+                data['ch3_financials']['fcf_yield'] = {
+                    'value': round(fcf_yield, 2),
+                    'source': 'calculated.fcf / market_cap',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted'
+                }
+                log(f"Calculated FCF Yield: {fcf_yield:.2f}%")
 
     if av_overview:
         data['ch4_market_sentiment']['analyst_target_price']['value'] = av_overview.get('AnalystTargetPrice')

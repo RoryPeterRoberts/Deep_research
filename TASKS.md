@@ -79,6 +79,8 @@
 - [x] **Enhancement**: Working Capital - COMPLETED: Current Assets - Current Liabilities
 - [x] **Enhancement**: Interest Coverage Ratio - COMPLETED: EBIT / Interest Expense
 - [x] **Enhancement**: Dividend Yield - COMPLETED: Annual Dividend / Current Price
+- [x] **Enhancement**: FCF per Share - COMPLETED: Free Cash Flow / Shares Outstanding
+- [x] **Enhancement**: FCF Yield - COMPLETED: Free Cash Flow / Market Cap
 
 ---
 
@@ -2229,3 +2231,176 @@ Same as Session 14:
 - **Ch2 Tasks 2.2-2.5, 2.7**: Complex management analysis (5 tasks)
 
 **Recommended Next**: News API integration remains highest ROI among unblocked tasks
+
+---
+
+### Session 16 - FCF per Share and FCF Yield Enhancements
+**Date**: 2025-10-02
+**Completed Tasks**: 2 enhancements (FCF per Share, FCF Yield)
+**Time**: ~8 minutes
+
+#### Tasks Completed:
+1. ✅ **Enhancement** - FCF per Share Calculation
+   - Implementation: Free Cash Flow / Shares Outstanding
+   - Formula: `fcf_per_share = latest_fcf / shares_outstanding`
+   - Location: `extract.py` lines 1271-1285
+   - AAPL: $7.26 per share
+   - MSFT: $9.63 per share
+   - TSLA: $1.11 per share
+
+2. ✅ **Enhancement** - FCF Yield Calculation
+   - Implementation: Free Cash Flow / Market Cap × 100
+   - Formula: `fcf_yield = (latest_fcf / market_cap) * 100`
+   - Location: `extract.py` lines 1616-1629
+   - AAPL: 2.87% yield
+   - MSFT: 1.85% yield
+   - TSLA: 0.23% yield
+
+#### Implementation Details:
+
+**FCF per Share:**
+```python
+# Enhancement: FCF per Share (latest FCF / shares outstanding)
+shares_for_fcf = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
+if not shares_for_fcf:
+    shares_for_fcf = get_latest_fact_value(sec_facts, 'CommonStockSharesOutstanding')
+
+if shares_for_fcf and len(fcf_series) > 0:
+    latest_fcf = fcf_series[0]['value']
+    fcf_per_share = latest_fcf / shares_for_fcf
+    data['ch3_financials']['fcf_per_share'] = {
+        'value': round(fcf_per_share, 2),
+        'source': 'calculated.fcf / shares_outstanding',
+        'unit': 'USD_per_share',
+        'extraction_status': 'extracted'
+    }
+    log(f"Calculated FCF per Share: ${fcf_per_share:.2f}")
+```
+
+**FCF Yield:**
+```python
+# Enhancement: FCF Yield (latest FCF / market cap)
+market_cap = data['ch1_business'].get('market_cap', {}).get('value')
+fcf_series = data['ch3_financials'].get('fcf_5y_series', {}).get('value')
+if market_cap and fcf_series and len(fcf_series) > 0:
+    latest_fcf = fcf_series[0].get('value', 0)
+    if latest_fcf > 0:
+        fcf_yield = (latest_fcf / float(market_cap)) * 100
+        data['ch3_financials']['fcf_yield'] = {
+            'value': round(fcf_yield, 2),
+            'source': 'calculated.fcf / market_cap',
+            'unit': 'percentage',
+            'extraction_status': 'extracted'
+        }
+        log(f"Calculated FCF Yield: {fcf_yield:.2f}%")
+```
+
+#### Validation Results:
+
+**AAPL:**
+- **FCF**: $109.2B (2024)
+- **Shares Outstanding**: 15.0B
+- **FCF per Share**: $7.26
+- **Market Cap**: $3.8T
+- **FCF Yield**: 2.87%
+- **Interpretation**: Strong FCF generation, modest yield for mega-cap
+
+**MSFT:**
+- **FCF**: $74.1B (2024)
+- **Shares Outstanding**: 7.7B
+- **FCF per Share**: $9.63
+- **Market Cap**: $4.0T
+- **FCF Yield**: 1.85%
+- **Interpretation**: Excellent FCF per share, lower yield due to high valuation
+
+**TSLA:**
+- **FCF**: $3.5B (2023)
+- **Shares Outstanding**: 3.2B
+- **FCF per Share**: $1.11
+- **Market Cap**: $1.5T
+- **FCF Yield**: 0.23%
+- **Interpretation**: Lower FCF reflecting growth investments, very low yield
+
+#### Technical Details:
+- **FCF per Share placement**: Calculated immediately after FCF 5Y series extraction
+- **FCF Yield placement**: Calculated in Ch4 section after market cap is available
+- **Share count source**: Uses WeightedAverage first, falls back to CommonStockSharesOutstanding
+- **Precision**: Both metrics rounded to 2 decimal places
+- **Unit**: FCF per share in USD, FCF Yield in percentage
+
+#### Key Insights:
+- **FCF per Share critical metric**: Shows cash generation efficiency on per-share basis
+- **FCF Yield like earnings yield**: Inverse of P/FCF ratio, shows cash return on investment
+- **MSFT highest FCF/share**: $9.63 reflects strong cash generation efficiency
+- **AAPL highest FCF yield**: 2.87% best among the three (relative to market cap)
+- **TSLA low yield (0.23%)**: Reflects growth phase and high valuation multiple
+- **Comparison advantage**: Both metrics enable apples-to-apples comparison across companies
+
+#### Value Metrics Comparison:
+
+| Stock | FCF/Share | FCF Yield | Dividend Yield | Total Cash Return |
+|-------|-----------|-----------|----------------|-------------------|
+| AAPL  | $7.26     | 2.87%     | 0.39%          | 3.26%            |
+| MSFT  | $9.63     | 1.85%     | N/A            | 1.85%            |
+| TSLA  | $1.11     | 0.23%     | N/A            | 0.23%            |
+
+**Observations:**
+- AAPL offers best total cash return potential (FCF yield + dividend yield)
+- MSFT strong FCF per share but lower yield due to $4T market cap
+- TSLA minimal cash return, focused on reinvestment for growth
+
+#### Industry Benchmarks:
+
+**FCF Yield Ranges:**
+- **Growth Tech**: 0-2% (TSLA 0.23%, MSFT 1.85% typical)
+- **Mature Tech**: 2-4% (AAPL 2.87% typical)
+- **Value Stocks**: 4-6% (financials, industrials)
+- **High FCF**: >6% (potential value opportunities or distress)
+- **Negative FCF**: Growth companies burning cash (startups, scaling companies)
+
+**FCF per Share Interpretation:**
+- **Growth vs Value**: Growing FCF/share over time is ideal
+- **Buyback Impact**: Share count reduction boosts FCF/share
+- **Comparability**: Compare within sector (capital intensity varies)
+- **Quality Signal**: Positive and growing FCF/share indicates business health
+
+#### Known Limitations:
+1. **Point-in-time metric**: Uses latest FCF only, not trailing 12 months
+2. **No growth rate**: Doesn't show if FCF/share is growing or declining
+3. **Sector variability**: Capital-intensive sectors naturally have lower yields
+4. **Timing**: FCF can be lumpy (working capital timing, CapEx cycles)
+5. **Quality issues**: Doesn't distinguish sustainable vs one-time FCF
+
+#### Potential Improvements:
+1. **FCF/share growth rate**: Calculate 5Y CAGR of FCF per share
+2. **TTM FCF**: Use trailing 12 months instead of annual
+3. **FCF margin**: FCF as % of revenue for efficiency comparison
+4. **FCF conversion**: Net income to FCF conversion rate
+5. **Owner earnings**: Buffett-style adjustment for maintenance CapEx
+
+#### Value Added:
+- **Cash return metric**: FCF yield shows actual cash generated vs market cap
+- **Per-share normalization**: Enables comparison across different company sizes
+- **Valuation context**: Low FCF yield may indicate overvaluation or growth premium
+- **Income potential**: High FCF yield suggests capacity for dividends/buybacks
+- **Investment quality**: Growing FCF/share is Warren Buffett's favorite metric
+
+#### Files Modified:
+1. `extract.py`: Added FCF per share (lines 1271-1285) and FCF yield (lines 1616-1629)
+2. `TASKS.md`: Added two enhancements to enhancement list
+
+#### Progress Impact:
+- No requirement count change (these are enhancements)
+- Added critical cash flow metrics for investor analysis
+- Enhanced Ch3 Financial Analysis section
+- Total enhancements: 11 (ROA, ROE, Quick Ratio, Book Value, P/B, Asset Turnover, Working Capital, Interest Coverage, Dividend Yield, FCF per Share, FCF Yield)
+
+#### Next Session Priority:
+Same priorities as previous sessions:
+- **Ch4 Tasks 4.1-4.2**: News API integration + sentiment analysis (2 tasks, practical)
+- **Ch1 Tasks 1.1-1.4, 1.7-1.8**: 10-K Item 1/7 parsing (6 tasks, blocked by iXBRL)
+- **Ch5 Tasks 5.1-5.3**: Form 4 and 13F parsing (3 tasks, complex)
+- **Ch6 Tasks 6.1-6.2**: 10-K Item 1A risk factors (2 tasks, blocked by iXBRL)
+- **Ch2 Tasks 2.2-2.5, 2.7**: Complex management analysis (5 tasks)
+
+**Recommended Next**: Continue with enhancements or tackle News API integration

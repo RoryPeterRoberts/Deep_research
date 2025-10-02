@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 19:26:06",
+    "extraction_date": "2025-10-02 19:32:26",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -458,6 +458,12 @@
       "extraction_status": "extracted",
       "interpretation": ">2.5 is healthy, <1.5 indicates financial stress"
     },
+    "fcf_per_share": {
+      "value": 7.26,
+      "source": "calculated.fcf / shares_outstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
     "dividend_per_share_5y": {
       "value": [
         {
@@ -565,6 +571,12 @@
     "dividend_yield": {
       "value": 0.39,
       "source": "calculated.annual_dividend / current_price",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "fcf_yield": {
+      "value": 2.87,
+      "source": "calculated.fcf / market_cap",
       "unit": "percentage",
       "extraction_status": "extracted"
     }

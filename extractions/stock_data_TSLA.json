@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "TSLA",
-    "extraction_date": "2025-10-02 19:22:03",
+    "extraction_date": "2025-10-02 19:32:34",
     "cik": "0001318605"
   },
   "data_sources": {
@@ -390,6 +390,12 @@
       "extraction_status": "extracted",
       "interpretation": ">2.5 is healthy, <1.5 indicates financial stress"
     },
+    "fcf_per_share": {
+      "value": 1.11,
+      "source": "calculated.fcf / shares_outstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
     "earnings_consistency_cv": {
       "value": 98.15,
       "source": "calculated.coefficient_of_variation_net_income",
@@ -454,6 +460,12 @@
       "value": 19.14,
       "source": "calculated.current_price / book_value_per_share",
       "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "fcf_yield": {
+      "value": 0.23,
+      "source": "calculated.fcf / market_cap",
+      "unit": "percentage",
       "extraction_status": "extracted"
     }
   },
