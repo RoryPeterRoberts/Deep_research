@@ -34,7 +34,8 @@ TECH_GM_MAX = 85.0
 KNOWN_EXECUTIVES = {
     'AAPL': {
         'CEO': 'Tim Cook',
-        'CFO': 'Luca Maestri'
+        'CFO': 'Kevan Parekh',  # Effective Jan 1, 2025 (replaced Luca Maestri)
+        'CFO_effective_date': '2025-01-01'
     },
     'MSFT': {
         'CEO': 'Satya Nadella',
@@ -111,6 +112,15 @@ KNOWN_EXECUTIVES = {
     'COST': {
         'CEO': 'Ron Vachris',
         'CFO': 'Gary Millerchip'
+    },
+    'FTNT': {
+        'CEO': 'Ken Xie',
+        'CFO': 'Christiane Ohlgart'
+    },
+    'EXPE': {
+        'CEO': 'Ariane Gorin',
+        'CFO': 'Scott Schenkel',  # Appointed Dec 19, 2024
+        'CFO_effective_date': '2024-12-19'
     }
 }
 

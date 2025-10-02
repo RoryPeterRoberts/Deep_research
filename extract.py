@@ -272,6 +272,9 @@ If values are shown in thousands, multiply by 1,000. Return full USD amounts wit
 1. Cash and cash equivalents (most recent quarter)
 2. Marketable securities - current (most recent quarter)
 3. Marketable securities - non-current (most recent quarter, if present, or 0)
+   CRITICAL: Only include liquid securities (e.g., "Available-for-sale securities").
+   EXCLUDE equity method investments, strategic investments, or "Long-term investments and other assets".
+   If the balance sheet only shows a combined "LT investments + other" line with no AFS breakout, use 0.
 4. Total debt (sum of current + long-term debt, most recent quarter)
 
 Return ONLY a JSON object with full USD values:
