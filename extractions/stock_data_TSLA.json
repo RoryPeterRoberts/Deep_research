@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "TSLA",
-    "extraction_date": "2025-10-02 18:11:45",
+    "extraction_date": "2025-10-02 18:22:28",
     "cik": "0001318605"
   },
   "data_sources": {
@@ -130,14 +130,12 @@
     "ceo_name": {
       "value": "Elon Musk",
       "source": "verified.TSLA_leadership",
-      "extraction_status": "extracted",
-      "reason": "Parser returns garbage like 'Class I Directors Proposal'"
+      "extraction_status": "extracted"
     },
     "cfo_name": {
       "value": "Vaibhav Taneja",
       "source": "verified.TSLA_leadership",
-      "extraction_status": "extracted",
-      "reason": "Parser returns garbage"
+      "extraction_status": "extracted"
     },
     "roic_current": {
       "value": 10.28,
@@ -371,6 +369,25 @@
       "source": "calculated.StockholdersEquity / SharesOutstanding",
       "unit": "USD_per_share",
       "extraction_status": "extracted"
+    },
+    "asset_turnover": {
+      "value": 0.33,
+      "source": "calculated.Revenue / Assets",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "working_capital": {
+      "value": 31125000000,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "interest_coverage_ratio": {
+      "value": 14.02,
+      "source": "calculated.EBIT / InterestExpense",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "interpretation": ">2.5 is healthy, <1.5 indicates financial stress"
     },
     "earnings_consistency_cv": {
       "value": 98.15,

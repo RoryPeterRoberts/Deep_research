@@ -1172,6 +1172,56 @@ def extract_stock_data(ticker):
             log(f"Calculated Book Value per Share: ${book_value_per_share:.2f}")
             # Note: P/B ratio calculated later after current_price is fetched
 
+        # Asset Turnover = Revenue / Average Total Assets
+        # Using latest revenue and latest assets as approximation
+        revenue_latest = get_latest_fact_value(sec_facts, 'Revenues')
+        if not revenue_latest:
+            revenue_latest = get_latest_fact_value(sec_facts, 'RevenueFromContractWithCustomerExcludingAssessedTax')
+
+        if revenue_latest and total_assets and total_assets > 0:
+            asset_turnover = revenue_latest / total_assets
+            data['ch3_financials']['asset_turnover'] = {
+                'value': round(asset_turnover, 2),
+                'source': 'calculated.Revenue / Assets',
+                'unit': 'ratio',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated Asset Turnover: {asset_turnover:.2f}x")
+
+        # Working Capital = Current Assets - Current Liabilities
+        if current_assets and current_liabilities:
+            working_capital = current_assets - current_liabilities
+            data['ch3_financials']['working_capital'] = {
+                'value': working_capital,
+                'source': 'calculated.AssetsCurrent - LiabilitiesCurrent',
+                'unit': 'USD',
+                'extraction_status': 'extracted'
+            }
+            log(f"Calculated Working Capital: ${working_capital:,.0f}")
+
+        # Interest Coverage Ratio = EBIT / Interest Expense
+        # EBIT = Net Income + Interest Expense + Income Tax Expense
+        interest_expense_current = get_latest_fact_value(sec_facts, 'InterestExpense')
+        income_tax_expense = get_latest_fact_value(sec_facts, 'IncomeTaxExpenseBenefit')
+
+        if net_income_current and interest_expense_current and interest_expense_current > 0:
+            # Calculate EBIT
+            ebit = net_income_current
+            if interest_expense_current:
+                ebit += interest_expense_current
+            if income_tax_expense:
+                ebit += income_tax_expense
+
+            interest_coverage = ebit / interest_expense_current
+            data['ch3_financials']['interest_coverage_ratio'] = {
+                'value': round(interest_coverage, 2),
+                'source': 'calculated.EBIT / InterestExpense',
+                'unit': 'ratio',
+                'extraction_status': 'extracted',
+                'interpretation': '>2.5 is healthy, <1.5 indicates financial stress'
+            }
+            log(f"Calculated Interest Coverage: {interest_coverage:.2f}x")
+
         # Task 3.2: Free Cash Flow 5-Year Series
         ocf_series = get_fact_series(sec_facts, 'NetCashProvidedByUsedInOperatingActivities', 5)
         capex_series = get_fact_series(sec_facts, 'PaymentsToAcquirePropertyPlantAndEquipment', 5)

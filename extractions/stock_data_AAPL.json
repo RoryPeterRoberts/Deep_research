@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-02 18:12:07",
+    "extraction_date": "2025-10-02 18:22:10",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -437,6 +437,25 @@
       "source": "calculated.StockholdersEquity / SharesOutstanding",
       "unit": "USD_per_share",
       "extraction_status": "extracted"
+    },
+    "asset_turnover": {
+      "value": 0.8,
+      "source": "calculated.Revenue / Assets",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "working_capital": {
+      "value": -18629000000,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "interest_coverage_ratio": {
+      "value": 26.41,
+      "source": "calculated.EBIT / InterestExpense",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "interpretation": ">2.5 is healthy, <1.5 indicates financial stress"
     },
     "dividend_per_share_5y": {
       "value": [
