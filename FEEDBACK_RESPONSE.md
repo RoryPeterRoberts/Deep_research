@@ -1,11 +1,36 @@
-# FTNT Report Feedback Response
+# External Feedback Response - Investment-Grade Analysis
 
 **Date**: 2025-10-02
-**Grade**: 7/10 → Target 9/10
 
-## Feedback Summary
+## Report Cards
 
-External reviewer scored our FTNT extraction at **7/10 (solid core math, not decision-grade)**, identifying specific gaps that block investment-grade analysis.
+### FTNT (Fortinet) - Grade: 7/10 → Target 9/10
+External reviewer scored FTNT extraction at **7/10 (solid core math, not decision-grade)**, identifying specific gaps that block investment-grade analysis.
+
+### EXPE (Expedia) - Grade: 7.5/10 → Target 9/10
+Follow-up review shows improvement (**6.5 → 7.5**) after fixes, but critical liquidity bug and same blockers remain.
+
+---
+
+## Common Patterns Across Reviews
+
+Both FTNT and EXPE reviews reveal **consistent gaps**:
+
+### Universal Blockers (All Reports)
+1. ❌ **CEO/CFO Fields Empty** - Gemini extraction broken, need DEF 14A parser
+2. ❌ **13F Top-10 Missing** - Need SEC Form 13F XML aggregation engine
+3. ❌ **FINRA Settlement Date Missing** - Need FINRA Rule 4560 integration
+
+### Universal Quick Wins (All Reports)
+1. ✅ **Add As-of Dates** - EV components need filing date stamps
+2. ✅ **Add Period Labels** - Margins need quarter/year labels (e.g., "Q2 2025")
+3. ⚠️ **Expose DCF Assumptions** - WACC, growth rates already calculated but hidden
+
+---
+
+## FTNT (Fortinet) Specific Feedback
+
+### What's Working (Pass Grade)
 
 ## Immediate Fixes (Can Implement Now)
 
@@ -154,3 +179,225 @@ Per reviewer feedback:
 - **Item 1A Risks**: Issuer-specific risks vs generic SWOT
 
 **ROI**: 3.5 hours of development → 1 point improvement (7→8) is achievable today.
+
+---
+
+## EXPE (Expedia) Specific Feedback
+
+**Grade**: 7.5/10 (improved from 6.5/10)
+**Status**: Core fixes implemented, but critical liquidity bug + universal blockers remain
+
+### What Improved (6.5 → 7.5)
+
+1. ✅ **Quarter/Date Discipline** - NOW PASS
+   - Clearly anchors to **Q2 FY2025 (ended Jun 30, 2025)**
+   - Matches IR/10-Q disclosures
+   - **Previous**: Unclear period labeling
+
+2. ✅ **Cash & ST Investments** - NOW PASS
+   - **$6.304B cash** + **$367M ST AFS** match 10-Q Note
+   - Reconciles to balance sheet tables
+   - **Previous**: Cash components incorrect
+
+3. ✅ **Debt (Carrying Value)** - NOW PASS
+   - Total debt **≈$6.21B** matches Note 4
+   - Revolver undrawn correctly noted
+   - **Previous**: Debt calculation off
+
+4. ✅ **Dividends** - NOW PASS
+   - Reflects reinstated **$0.40/quarter**
+   - Shows paid Jun 18, declared Aug 7 for Sep 18
+   - **Previous**: Dividend data missing
+
+5. ✅ **Q2 Results Context** - NOW PASS
+   - Rev $3.786B, OpInc $485M, NI $330M
+   - Margin outputs align with press release
+   - **Previous**: Margins not validated
+
+### Critical Bug Still Blocking 9/10
+
+#### ⚠️ **Non-Current Marketable Securities Overstated** - MATH ERROR
+- **Current (WRONG)**: Using **$1.331B** for `marketable_securities_noncurrent`
+- **Correct**: Should be **~$312M** long-term AFS only
+- **Issue**: $1.331B corresponds to "LT investments + other assets" which includes equity investments (GBT)
+- **Impact**:
+  - **Liquidity overstated** by ~$1.02B (should be $6.983B not $8.002B)
+  - **EV understated** by ~$1.02B
+- **Root Cause**: Aggregating entire "LT investments and other assets" line instead of parsing Note detail
+- **Fix Required**:
+  - Parse 10-Q Note for AFS securities breakdown
+  - **Exclude** equity method investments from liquidity
+  - Correctly classify: Cash-like = Cash + ST AFS + LT AFS (not entire LT investments)
+- **Complexity**: MEDIUM - need to parse 10-Q HTML tables for Note detail
+- **Priority**: CRITICAL - material math error affecting EV
+
+**Reviewer Quote**: *"The $1.331B figure corresponds to 'long-term investments and other assets' (which includes equity investments like GBT) and should NOT be treated as cash-like."*
+
+### Same Universal Blockers
+
+1. ❌ **Leadership Fields Empty** - FAIL
+   - **Current**: CEO = null, CFO = null
+   - **Expected**:
+     - CEO = **Ariane Gorin** (since May 2024)
+     - CFO = **Scott Schenkel** (appointed Dec 19, 2024, effective after FY24 10-K)
+   - **Source**: Expedia Group leadership page
+   - **Fix**: Same as FTNT - need DEF 14A parser OR executive mapping table
+
+2. ❌ **13F Top-10 Holders** - FAIL
+   - Must come from **SEC Form 13F Data Sets** with quarter-end stamp
+   - **Fix**: Same as FTNT - need 13F aggregation engine
+
+3. ❌ **FINRA Short Interest** - FAIL
+   - Must show **settlement date** (15th / month-end per Rule 4560)
+   - If can't source date, omit metric entirely
+   - **Fix**: Same as FTNT - need FINRA integration
+
+### Minor Polish (Nice-to-Have)
+
+1. **TTM Metrics Labeling**
+   - State basis when using TTM (EXPE's definition in filing)
+   - Add interpretation note
+
+2. **Forward Dividend Yield**
+   - Compute: $1.60 / price on analysis_date
+   - Show pay/record dates in output
+
+3. **DCF Growth Realism Check**
+   - Current: Using 25% base growth (very aggressive)
+   - Company guidance: ~3-5% FY growth
+   - **Fix**: Tie DCF growth to company guidance
+   - Add sensitivity band showing range of outcomes
+
+### EXPE-Specific Implementation Priority
+
+#### Phase 1A: Critical Math Fix (1-2 hours → 8.5/10)
+1. ⚠️ **Parse LT AFS from 10-Q Note** - CRITICAL
+   - Separate AFS securities ($312M) from equity investments
+   - Recalculate liquidity: $6.304B + $367M + $312M = $6.983B
+   - Recalculate EV (add $1.02B to current EV)
+   - **Effort**: 1-2 hours (parse 10-Q HTML tables)
+
+#### Phase 1B: Universal Quick Wins (same as FTNT)
+2. ✅ Add as-of dates to EV components
+3. ✅ Add period labels to margins
+4. ✅ Expose DCF assumptions
+5. ⚠️ Executive mapping table (CEO/CFO for top 20)
+
+**After Phase 1**: **8.5-9/10** (if LT AFS bug fixed)
+
+#### Phase 2: Same as FTNT
+- FINRA scraper (1-2 days)
+- DEF 14A parser (2-3 days)
+
+#### Phase 3: Same as FTNT
+- 13F aggregation engine (2-3 days)
+
+### EXPE Pass/Fail vs Quality Gates
+
+| Gate | Status | Detail |
+|------|--------|--------|
+| EV bridge with dates | ❌ FAIL | LT AFS overstated by $1.02B |
+| Margins from filing | ✅ PASS | Q2'25 margins validated |
+| Leadership | ❌ FAIL | CEO/CFO null |
+| 13F Top-10 | ❌ FAIL | Not implemented |
+| FINRA settlement date | ❌ FAIL | No date provided |
+
+**Current**: 1 Pass + 1 Critical Bug + 3 Universal Fails = **7.5/10**
+**After LT AFS Fix**: 2 Pass + 3 Universal Fails = **8.5/10**
+**After Phase 3**: 5 Pass = **9/10**
+
+---
+
+## Cross-Report Insights
+
+### Pattern Recognition
+
+**Both reviews flagged identical issues**:
+1. CEO/CFO extraction broken (DEF 14A parser needed)
+2. 13F Top-10 missing (aggregation engine needed)
+3. FINRA settlement date missing (integration needed)
+4. As-of dates missing (easy fix)
+5. Period labels missing (easy fix)
+
+**EXPE-specific**: Liquidity classification bug (need better Note parsing)
+
+### Root Cause Analysis
+
+#### CEO/CFO Extraction Failure
+- **Symptom**: Both FTNT and EXPE show null/null
+- **Root**: Gemini API used for DEF 14A parsing (unreliable)
+- **Fix**: Build regex-based Summary Compensation Table parser
+- **Alternative**: Manual mapping table for top 100 companies
+
+#### 13F Top-10 Absence
+- **Symptom**: Both reviews cite this as "decision-critical"
+- **Root**: No 13F parser implemented (Ch5 Task 5.2)
+- **Fix**: Build SEC 13F XML aggregation engine
+- **Value**: Shows institutional positioning (smart money)
+
+#### FINRA Settlement Date
+- **Symptom**: Using Finviz (no settlement date)
+- **Root**: No FINRA integration (Ch4 Task 4.3)
+- **Fix**: Scrape FINRA or use FINRA API
+- **Value**: Enables short squeeze timing analysis
+
+#### Liquidity Classification (EXPE-specific)
+- **Symptom**: Aggregating entire "LT investments" line
+- **Root**: Not parsing 10-Q Note detail tables
+- **Fix**: Parse HTML tables to separate AFS from equity method
+- **Impact**: Material EV calculation error
+
+### Strategic Recommendations
+
+#### Immediate (This Session - 2 hours)
+1. ✅ Document both feedbacks (this file)
+2. ✅ Update TASKS.md with findings
+3. ⚠️ Fix EXPE LT AFS bug (parse Note tables) - if time permits
+
+#### Next Session (Phase 1 - 3.5 hours)
+1. Add as-of dates to all EV components
+2. Add period labels to all margins
+3. Expose DCF assumptions in JSON output
+4. Create executive mapping table (top 20 companies)
+5. Fix ROIC calculation bug
+
+**Result**: **8/10 grade** for all extractions
+
+#### Medium-Term (Phase 2 - 3-5 days)
+1. Build FINRA short interest scraper
+2. Build DEF 14A Summary Compensation Table parser
+
+**Result**: **8.5/10 grade** for all extractions
+
+#### Long-Term (Phase 3 - 5-8 days)
+1. Build SEC 13F aggregation engine
+2. Enhance 10-K Note table parser (for liquidity bugs like EXPE)
+
+**Result**: **9-10/10 grade** for all extractions
+
+### Value Proposition
+
+**Why 9/10 matters**:
+- Transforms from "informational blog post" to "actionable investment analysis"
+- Enables institutional-grade decision-making
+- Shows management quality and capital allocation over time
+- Provides smart money positioning context (13F)
+- Enables short squeeze timing (FINRA settlement dates)
+
+**Investment Required**:
+- **Phase 1**: 3.5 hours → +1 point (7→8)
+- **Phase 2**: 3-5 days → +0.5 points (8→8.5)
+- **Phase 3**: 5-8 days → +1-1.5 points (8.5→9-10)
+
+**Total**: ~8-13 days of development → **2-3 point improvement** (decision-grade)
+
+---
+
+## Summary
+
+Two independent reviews of different companies (FTNT, EXPE) revealed:
+- **Same 3 blockers**: CEO/CFO, 13F, FINRA (universal infrastructure gaps)
+- **Same 3 quick wins**: Dates, periods, DCF assumptions (all reports)
+- **Company-specific bugs**: EXPE liquidity classification (need better Note parsing)
+
+**Next Steps**: Implement Phase 1 quick wins (3.5 hours) to reach 8/10 across all reports.
