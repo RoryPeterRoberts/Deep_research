@@ -1500,6 +1500,103 @@ Source: [Analyst firm if available]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap):
+    """
+    Extract key regulatory bodies and regulations using Gemini + Google Search
+
+    Returns dict with: {regulatory_bodies, key_regulations, pending_changes, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'regulatory_bodies': [],
+            'key_regulations': [],
+            'pending_changes': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not industry or not company_name:
+        return {
+            'regulatory_bodies': [],
+            'key_regulations': [],
+            'pending_changes': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Missing industry or company name'
+        }
+
+    log(f"Extracting regulatory environment for {company_name}")
+
+    prompt = f"""What are the key regulatory bodies and regulations that govern {company_name}'s (ticker: {ticker}) operations in the {industry} industry?
+
+Requirements:
+- List 2-3 most important regulatory bodies (e.g., FDA, FCC, SEC, EPA, FTC)
+- List 1-2 key regulations or laws that apply
+- Mention any pending regulatory changes if significant
+- Keep to most material/relevant items
+- If uncertain, return: UNKNOWN
+
+Format response as:
+Regulatory Bodies:
+- [Body 1]
+- [Body 2]
+Key Regulations:
+- [Regulation 1]
+- [Regulation 2]
+Pending Changes: [Description or None]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse regulatory bodies
+        regulatory_bodies = []
+        bodies_section = re.search(r'Regulatory Bodies[:\*\s]*\n(.*?)(?:\n\n|Key Regulations:|Pending Changes:|$)', ai_response, re.IGNORECASE | re.DOTALL)
+        if bodies_section:
+            bodies_text = bodies_section.group(1)
+            # Match patterns like: - Body Name
+            body_lines = re.findall(r'[-•]\s*([^\n]+)', bodies_text)
+            regulatory_bodies = [body.strip() for body in body_lines if len(body.strip()) > 2]
+
+        # Parse key regulations
+        key_regulations = []
+        regs_section = re.search(r'Key Regulations[:\*\s]*\n(.*?)(?:\n\n|Pending Changes:|$)', ai_response, re.IGNORECASE | re.DOTALL)
+        if regs_section:
+            regs_text = regs_section.group(1)
+            # Match patterns like: - Regulation Name
+            reg_lines = re.findall(r'[-•]\s*([^\n]+)', regs_text)
+            key_regulations = [reg.strip() for reg in reg_lines if len(reg.strip()) > 2]
+
+        # Parse pending changes
+        pending_changes = None
+        pending_match = re.search(r'Pending Changes[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        if pending_match:
+            pending_text = pending_match.group(1).strip()
+            if pending_text.lower() not in ['none', 'n/a', 'not applicable', 'no pending changes']:
+                pending_changes = pending_text
+
+        if regulatory_bodies or key_regulations:
+            log(f"✓ Extracted regulatory environment: {len(regulatory_bodies)} bodies, {len(key_regulations)} regulations")
+            return {
+                'regulatory_bodies': regulatory_bodies[:3],  # Limit to 3
+                'key_regulations': key_regulations[:2],  # Limit to 2
+                'pending_changes': pending_changes,
+                'source': 'gemini_search.regulatory_environment',
+                'extraction_status': 'extracted'
+            }
+
+    log(f"✗ Failed to extract regulatory environment for {company_name}")
+    return {
+        'regulatory_bodies': [],
+        'key_regulations': [],
+        'pending_changes': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -1724,6 +1821,11 @@ def extract_stock_data(ticker):
     if industry:
         growth_result = extract_industry_growth_rate_with_search(industry, market_cap_for_competitive)
         data['ch1_business']['industry_growth_rate'] = growth_result
+
+    # Extract Regulatory Environment
+    if industry and company_name:
+        regulatory_result = extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap_for_competitive)
+        data['ch1_business']['regulatory_environment'] = regulatory_result
 
     # ========================================================================
     # CHAPTER 2: MANAGEMENT

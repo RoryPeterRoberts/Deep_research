@@ -84,6 +84,13 @@
       "source_firm": null,
       "source": "gemini_search.industry_growth",
       "extraction_status": "pending"
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [],
+      "key_regulations": [],
+      "pending_changes": null,
+      "source": "gemini_search.regulatory_environment",
+      "extraction_status": "pending"
     }
   },
 
