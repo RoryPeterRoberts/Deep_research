@@ -69,6 +69,51 @@ def call_gemini(text_chunk, prompt):
         log(f"Gemini API error: {e}")
         return None
 
+def call_gemini_simple(prompt, use_search=True):
+    """
+    Call Gemini API with simple prompt-only query (for factual lookups)
+
+    Args:
+        prompt: The question/prompt to send to Gemini
+        use_search: If True, grounds response with Google Search for real-time data
+    """
+    if not GEMINI_API_KEY:
+        return None
+
+    try:
+        search_indicator = " (with Google Search)" if use_search else ""
+        log(f"Calling Gemini for factual lookup{search_indicator}: {prompt[:60]}...")
+        url = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+
+        payload = {
+            "contents": [{
+                "parts": [{"text": prompt}]
+            }],
+            "generationConfig": {
+                "temperature": 0.1,  # Low temperature for factual queries
+                "maxOutputTokens": 200  # Increased for search results
+            }
+        }
+
+        # Add Google Search grounding for real-time data
+        if use_search:
+            payload["tools"] = [{
+                "googleSearch": {}
+            }]
+
+        resp = requests.post(url, json=payload, timeout=30)
+        resp.raise_for_status()
+        result = resp.json()
+
+        if 'candidates' in result and result['candidates']:
+            text = result['candidates'][0]['content']['parts'][0]['text'].strip()
+            log(f"Gemini factual response: {text}")
+            return text
+        return None
+    except Exception as e:
+        log(f"Gemini API error: {e}")
+        return None
+
 # ============================================================================
 # SEC DATA EXTRACTION
 # ============================================================================
@@ -276,6 +321,12 @@ If values are shown in thousands, multiply by 1,000. Return full USD amounts wit
    EXCLUDE equity method investments, strategic investments, or "Long-term investments and other assets".
    If the balance sheet only shows a combined "LT investments + other" line with no AFS breakout, use 0.
 4. Total debt (sum of current + long-term debt, most recent quarter)
+   CRITICAL: Include all debt items:
+   - Short-term debt / Current portion of long-term debt
+   - Long-term debt / Long-term debt, net of current portion
+   - Notes payable
+   - Borrowings under credit facilities
+   If NO debt is listed on the balance sheet, return 0.
 
 Return ONLY a JSON object with full USD values:
 {
@@ -427,9 +478,15 @@ def extract_executives_from_def14a(cik):
                 for pattern in ceo_patterns:
                     match = re.search(pattern, text[:100000])
                     if match:
-                        ceo_name = match.group(1).strip()
+                        ceo_candidate = match.group(1).strip()
+                        # Skip board class labels
+                        if 'class i' in ceo_candidate.lower() or 'class ii' in ceo_candidate.lower() or 'class iii' in ceo_candidate.lower():
+                            continue
+                        # Skip generic "Director"
+                        if ceo_candidate.lower().strip() == 'director':
+                            continue
                         # Clean up extra spaces and middle initials
-                        ceo_name = re.sub(r'\s+', ' ', ceo_name)
+                        ceo_name = re.sub(r'\s+', ' ', ceo_candidate)
                         log(f"Regex found CEO: {ceo_name}")
                         break
 
@@ -474,15 +531,22 @@ def extract_executives_from_def14a(cik):
                             name = name_match.group(1).strip()
                             name = re.sub(r'\s+', ' ', name)
 
+                            # Skip board class labels (e.g., "Class I Director", "Class II Director")
+                            title_lower = title_cell.lower()
+                            if 'class i' in title_lower or 'class ii' in title_lower or 'class iii' in title_lower:
+                                continue
+
+                            # Skip generic "Director" without executive title
+                            if title_lower.strip() == 'director' or title_lower == 'independent director':
+                                continue
+
                             # Check if CEO
-                            if not ceo_name and ('chief executive' in title_cell.lower() or
-                                                title_cell.lower().strip() == 'ceo'):
+                            if not ceo_name and ('chief executive' in title_lower or title_lower.strip() == 'ceo'):
                                 ceo_name = name
                                 log(f"Table found CEO: {ceo_name}")
 
                             # Check if CFO
-                            if not cfo_name and ('chief financial' in title_cell.lower() or
-                                                title_cell.lower().strip() == 'cfo'):
+                            if not cfo_name and ('chief financial' in title_lower or title_lower.strip() == 'cfo'):
                                 cfo_name = name
                                 log(f"Table found CFO: {cfo_name}")
 
@@ -498,6 +562,304 @@ def extract_executives_from_def14a(cik):
     except Exception as e:
         log(f"Error extracting executives: {e}")
         return None, None
+
+def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='CEO'):
+    """
+    3-tier fallback for executive extraction:
+    1. DEF 14A parsing (high trust)
+    2. Gemini AI fallback (medium trust, only for market cap >$500M)
+    3. Return None with clear reason
+
+    Returns dict with: {name, source, confidence, warning?, verification_url?, as_of_date?}
+    """
+    # Step 1: DEF 14A parsing
+    log(f"Attempting DEF 14A extraction for {role}")
+    ceo_from_filing, cfo_from_filing = extract_executives_from_def14a(cik)
+
+    filing_name = ceo_from_filing if role == 'CEO' else cfo_from_filing
+
+    if filing_name:
+        # Validate: Skip board class labels that might have slipped through
+        if not ('class i' in filing_name.lower() or 'class ii' in filing_name.lower() or
+                'class iii' in filing_name.lower() or filing_name.lower().strip() == 'director'):
+            log(f"✓ DEF 14A extraction succeeded for {role}: {filing_name}")
+            return {
+                'name': filing_name,
+                'source': f'sec_def14a.CIK{cik}',
+                'confidence': 'high',
+                'extraction_status': 'extracted'
+            }
+        else:
+            log(f"⚠️  DEF 14A returned invalid {role} name: {filing_name} (board class label)")
+
+    # Step 2: Gemini AI fallback (only for large-cap stocks)
+    if market_cap and market_cap > 500_000_000:  # $500M threshold
+        log(f"Attempting Gemini AI fallback for {role} (market cap: ${market_cap:,.0f})")
+
+        prompt = f"""Who is the current {role} of {company_name or ticker} (ticker: {ticker})?
+
+Please provide your answer in this exact format:
+
+Name: [Full name of the {role}]
+As of: [Date this information is current, in YYYY-MM-DD format]
+
+Requirements:
+- Provide the full legal name of the person
+- Include the specific date this information is accurate as of
+- If there was a recent change in {role}, provide the CURRENT {role} (not the previous one)
+- If you are uncertain or cannot find reliable information, return exactly: UNKNOWN
+
+Example response:
+Name: Jane Smith
+As of: 2025-01-15
+"""
+
+        ai_response = call_gemini_simple(prompt)
+
+        if ai_response and ai_response != 'UNKNOWN':
+            # Parse structured response: "Name: John Smith\nAs of: 2025-01-15"
+            name_match = re.search(r'Name:\s*(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+            date_match = re.search(r'As of:\s*(\d{4}-\d{2}-\d{2})', ai_response, re.IGNORECASE)
+
+            if name_match:
+                exec_name = name_match.group(1).strip()
+                as_of_date = date_match.group(1) if date_match else None
+
+                # Validate name format (First Last or First M. Last)
+                if re.match(r'^[A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?\s+[A-Z][a-z]+', exec_name):
+                    # Additional check: exclude board class labels
+                    name_lower = exec_name.lower()
+                    if not ('class i' in name_lower or 'class ii' in name_lower or 'class iii' in name_lower):
+                        log(f"⚠️  Gemini AI fallback returned {role}: {exec_name}" + (f" (as of {as_of_date})" if as_of_date else ""))
+                        result = {
+                            'name': exec_name,
+                            'source': 'gemini_ai.fallback',
+                            'confidence': 'medium',
+                            'extraction_status': 'extracted',
+                            'warning': f'⚠️ AI-sourced {role} name; verify from SEC DEF 14A',
+                            'verification_url': f'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=DEF%2014A'
+                        }
+                        if as_of_date:
+                            result['ai_as_of_date'] = as_of_date
+                        return result
+    else:
+        if market_cap:
+            log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping AI fallback")
+
+    # Step 3: Give up gracefully
+    log(f"✗ Failed to extract {role} for {ticker}")
+    return {
+        'name': None,
+        'source': 'extraction_failed',
+        'confidence': 'none',
+        'extraction_status': 'failed',
+        'reason': f'DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=DEF%2014A'
+    }
+
+def get_business_description_with_ai_fallback(ticker, cik, market_cap, company_name, av_description):
+    """
+    3-tier fallback for business description:
+    1. AlphaVantage API (primary source)
+    2. Gemini AI fallback (only for market cap >$500M)
+    3. Return None with clear reason
+
+    Returns dict with: {description, source, confidence, warning?}
+    """
+    # Step 1: AlphaVantage
+    if av_description and av_description != 'None' and av_description.strip() != '':
+        log(f"✓ Using AlphaVantage business description")
+        return {
+            'description': av_description,
+            'source': 'alphavantage_overview.Description',
+            'confidence': 'high',
+            'extraction_status': 'extracted'
+        }
+
+    # Step 2: Gemini AI fallback (only for large-cap stocks)
+    if market_cap and market_cap > 500_000_000:  # $500M threshold
+        log(f"Attempting Gemini AI fallback for business description (market cap: ${market_cap:,.0f})")
+
+        prompt = f"""Provide a concise business description for {company_name or ticker} (ticker: {ticker}).
+
+Requirements:
+- Write 2-3 sentences describing what the company does
+- Include: main products/services, industry/sector, geographic scope
+- Use objective, factual language (avoid marketing language)
+- Focus on the company's current primary business operations
+- If uncertain or unable to find reliable information, return exactly: UNKNOWN
+
+Example response format:
+"Apple Inc. designs, manufactures, and markets smartphones, personal computers, tablets, wearables, and accessories worldwide. The company also sells various related services including digital content and cloud services. Apple is a leader in consumer electronics and software services."
+"""
+
+        ai_response = call_gemini_simple(prompt)
+
+        if ai_response and ai_response != 'UNKNOWN' and len(ai_response) > 50:
+            log(f"⚠️  Gemini AI fallback returned business description")
+            return {
+                'description': ai_response.strip(),
+                'source': 'gemini_ai.fallback',
+                'confidence': 'medium',
+                'extraction_status': 'extracted',
+                'warning': '⚠️ AI-sourced business description; verify from SEC 10-K Item 1'
+            }
+    else:
+        if market_cap:
+            log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping AI fallback")
+
+    # Step 3: Give up gracefully
+    log(f"✗ Failed to extract business description for {ticker}")
+    return {
+        'description': None,
+        'source': 'extraction_failed',
+        'confidence': 'none',
+        'extraction_status': 'failed',
+        'reason': 'AlphaVantage returned None; needs SEC 10-K Item 1 extraction'
+    }
+
+def extract_competitors_with_search(ticker, company_name, industry, market_cap):
+    """
+    Extract key competitors using Gemini + Google Search
+
+    Returns dict with: {competitors: [{name, ticker, rank}], source, extraction_status, as_of_date}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping competitors extraction")
+        return {
+            'competitors': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting competitors for {company_name} using Gemini search")
+
+    prompt = f"""Who are the top 5 direct competitors of {company_name} (ticker: {ticker}) in the {industry} industry?
+
+Requirements:
+- List company names and ticker symbols if publicly traded
+- Focus on direct competitors, not adjacent markets
+- Order by competitive threat (most significant first)
+- If uncertain, return: UNKNOWN
+
+Format response as:
+1. [Company Name] ([Ticker if public])
+2. [Company Name] ([Ticker if public])
+3. [Company Name] ([Ticker if public])
+...
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse response into structured list
+        competitors = []
+        lines = ai_response.strip().split('\n')
+
+        for line in lines:
+            # Match patterns like "1. **Samsung** (SMSN)" or "- Google (GOOGL/GOOG)"
+            # Strip markdown bold markers
+            line_clean = line.replace('**', '')
+
+            # Try to match: number. Name (TICKER)
+            match = re.search(r'^\s*[\d\-\*\.]+\s*([A-Z][^(]+?)\s*\(([A-Z/]{1,10})\)', line_clean)
+            if match:
+                comp_name = match.group(1).strip()
+                comp_ticker = match.group(2).strip().split('/')[0]  # Take first ticker if multiple
+                # Clean up name
+                comp_name = comp_name.replace('-', '').strip()
+                if len(comp_name) > 2 and comp_name.lower() not in ['based', 'format', 'requirements']:
+                    competitors.append({
+                        'name': comp_name,
+                        'ticker': comp_ticker,
+                        'rank': len(competitors) + 1
+                    })
+
+        if competitors:
+            log(f"✓ Extracted {len(competitors)} competitors")
+            return {
+                'competitors': competitors[:5],  # Limit to top 5
+                'source': 'gemini_search.competitors',
+                'extraction_status': 'extracted',
+                'as_of_date': datetime.now().strftime('%Y-%m-%d')
+            }
+
+    log(f"✗ Failed to extract competitors for {ticker}")
+    return {
+        'competitors': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
+def extract_market_share_with_search(ticker, company_name, industry, market_cap):
+    """
+    Extract market share estimate using Gemini + Google Search
+
+    Returns dict with: {market_share, geography, source, extraction_status, as_of_date}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping market share extraction")
+        return {
+            'market_share': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting market share for {company_name} using Gemini search")
+
+    prompt = f"""What is {company_name}'s (ticker: {ticker}) estimated market share in the {industry} industry?
+
+Requirements:
+- Provide percentage if available (e.g., "15%")
+- Specify geographic scope (US, Global, etc.)
+- Include source/date of estimate if mentioned
+- If no reliable data, return: UNKNOWN
+
+Format response as:
+Market Share: [X%]
+Geography: [US/Global/Region]
+As of: [YYYY-MM-DD or Year]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # More flexible market share parsing - handle narrative format or structured format
+        # Handle patterns like "14%", "Under 1%", "Less than 1%", "Approximately 1%", "<1%", "~1%"
+        market_share_match = re.search(r'Market\s+Share[:\*\s]+(?:Under\s+|Less\s+than\s+|Approximately\s+|About\s+|<|~)?(\d+(?:\.\d+)?)\s*%', ai_response, re.IGNORECASE)
+        geography_match = re.search(r'Geography[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        date_match = re.search(r'As of[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+
+        if market_share_match:
+            market_share = float(market_share_match.group(1))
+            geography = geography_match.group(1).strip() if geography_match else 'Unknown'
+            as_of = date_match.group(1).strip() if date_match else datetime.now().strftime('%Y-%m-%d')
+
+            # Validate market share
+            if 0 <= market_share <= 100:
+                log(f"✓ Extracted market share: {market_share}% ({geography})")
+                return {
+                    'market_share': market_share,
+                    'geography': geography,
+                    'source': 'gemini_search.market_share',
+                    'unit': 'percentage',
+                    'extraction_status': 'extracted',
+                    'as_of_date': as_of
+                }
+            else:
+                log(f"⚠️  Invalid market share: {market_share}% (out of range)")
+
+    log(f"✗ Failed to extract market share for {ticker}")
+    return {
+        'market_share': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
 
 # ============================================================================
 # FINVIZ SHORT INTEREST
@@ -572,8 +934,33 @@ def extract_stock_data(ticker):
         data['ch1_business']['ticker_symbol']['value'] = av_overview.get('Symbol')
         data['ch1_business']['ticker_symbol']['extraction_status'] = 'extracted'
 
-        data['ch1_business']['business_model_description']['value'] = av_overview.get('Description')
-        data['ch1_business']['business_model_description']['extraction_status'] = 'extracted'
+        av_description = av_overview.get('Description')
+
+        # Use 3-tier fallback for business description (AlphaVantage → AI → None)
+        # Need market cap first for AI fallback eligibility
+        market_cap_str = av_overview.get('MarketCapitalization')
+        market_cap_for_desc = None
+        if market_cap_str and market_cap_str != 'None':
+            try:
+                market_cap_for_desc = float(market_cap_str)
+            except:
+                pass
+
+        # Get company name for AI prompts
+        company_name = data['ch1_business']['company_name'].get('value')
+
+        desc_result = get_business_description_with_ai_fallback(ticker, cik, market_cap_for_desc, company_name, av_description)
+
+        # Populate business description data
+        data['ch1_business']['business_model_description']['value'] = desc_result['description']
+        data['ch1_business']['business_model_description']['source'] = desc_result['source']
+        data['ch1_business']['business_model_description']['extraction_status'] = desc_result['extraction_status']
+        if 'confidence' in desc_result:
+            data['ch1_business']['business_model_description']['confidence'] = desc_result['confidence']
+        if 'warning' in desc_result:
+            data['ch1_business']['business_model_description']['warning'] = desc_result['warning']
+        if 'reason' in desc_result:
+            data['ch1_business']['business_model_description']['reason'] = desc_result['reason']
 
         data['ch1_business']['sector']['value'] = av_overview.get('Sector')
         data['ch1_business']['sector']['extraction_status'] = 'extracted'
@@ -667,36 +1054,82 @@ def extract_stock_data(ticker):
         }
         log(f"Brand Strength: {brand_strength_category} (score: {brand_score}/100, {len(brand_indicators)} indicators)")
 
+    # Extract competitors and market share (Chapter 1 continued)
+    industry = data['ch1_business'].get('industry', {}).get('value')
+    company_name = data['ch1_business'].get('company_name', {}).get('value')
+    market_cap_for_competitive = None
+    if av_overview:
+        market_cap_str = av_overview.get('MarketCapitalization')
+        if market_cap_str and market_cap_str != 'None':
+            try:
+                market_cap_for_competitive = float(market_cap_str)
+            except:
+                pass
+
+    # Extract key competitors
+    if industry and company_name:
+        competitors_result = extract_competitors_with_search(ticker, company_name, industry, market_cap_for_competitive)
+        data['ch1_business']['key_competitors'] = competitors_result
+
+    # Extract market share
+    if industry and company_name:
+        market_share_result = extract_market_share_with_search(ticker, company_name, industry, market_cap_for_competitive)
+        data['ch1_business']['market_share'] = market_share_result
+
     # ========================================================================
     # CHAPTER 2: MANAGEMENT
     # ========================================================================
 
-    # Check if we have known executives for this ticker (prevents Gemini hallucinations)
-    if ticker in KNOWN_EXECUTIVES:
-        log(f"Using verified executives for {ticker}")
-        ceo_name = KNOWN_EXECUTIVES[ticker]['CEO']
-        cfo_name = KNOWN_EXECUTIVES[ticker]['CFO']
+    # Get market cap and company name for AI fallback eligibility check
+    market_cap_value = None
+    if av_overview:
+        market_cap_str = av_overview.get('MarketCapitalization')
+        if market_cap_str and market_cap_str != 'None':
+            try:
+                market_cap_value = float(market_cap_str)
+            except:
+                pass
 
-        data['ch2_management']['ceo_name']['value'] = ceo_name
-        data['ch2_management']['ceo_name']['extraction_status'] = 'extracted'
-        data['ch2_management']['ceo_name']['source'] = f'verified.{ticker}_leadership'
+    # Get company name for AI prompts
+    company_name = data['ch1_business']['company_name'].get('value')
 
-        data['ch2_management']['cfo_name']['value'] = cfo_name
-        data['ch2_management']['cfo_name']['extraction_status'] = 'extracted'
-        data['ch2_management']['cfo_name']['source'] = f'verified.{ticker}_leadership'
-    else:
-        # Fall back to DEF 14A extraction (may hallucinate)
-        ceo_name, cfo_name = extract_executives_from_def14a(cik)
+    # Extract CEO with 3-tier fallback (DEF 14A → AI → None)
+    ceo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, role='CEO')
+    ceo_name = ceo_result['name']
 
-        if ceo_name:
-            data['ch2_management']['ceo_name']['value'] = ceo_name
-            data['ch2_management']['ceo_name']['extraction_status'] = 'extracted'
-            data['ch2_management']['ceo_name']['source'] = f'sec_def14a.CIK{cik}'
+    # Populate CEO data
+    data['ch2_management']['ceo_name']['value'] = ceo_result['name']
+    data['ch2_management']['ceo_name']['source'] = ceo_result['source']
+    data['ch2_management']['ceo_name']['extraction_status'] = ceo_result['extraction_status']
+    if 'confidence' in ceo_result:
+        data['ch2_management']['ceo_name']['confidence'] = ceo_result['confidence']
+    if 'warning' in ceo_result:
+        data['ch2_management']['ceo_name']['warning'] = ceo_result['warning']
+    if 'verification_url' in ceo_result:
+        data['ch2_management']['ceo_name']['verification_url'] = ceo_result['verification_url']
+    if 'reason' in ceo_result:
+        data['ch2_management']['ceo_name']['reason'] = ceo_result['reason']
+    if 'ai_as_of_date' in ceo_result:
+        data['ch2_management']['ceo_name']['ai_as_of_date'] = ceo_result['ai_as_of_date']
 
-        if cfo_name:
-            data['ch2_management']['cfo_name']['value'] = cfo_name
-            data['ch2_management']['cfo_name']['extraction_status'] = 'extracted'
-            data['ch2_management']['cfo_name']['source'] = f'sec_def14a.CIK{cik}'
+    # Extract CFO with 3-tier fallback
+    cfo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, role='CFO')
+    cfo_name = cfo_result['name']
+
+    # Populate CFO data
+    data['ch2_management']['cfo_name']['value'] = cfo_result['name']
+    data['ch2_management']['cfo_name']['source'] = cfo_result['source']
+    data['ch2_management']['cfo_name']['extraction_status'] = cfo_result['extraction_status']
+    if 'confidence' in cfo_result:
+        data['ch2_management']['cfo_name']['confidence'] = cfo_result['confidence']
+    if 'warning' in cfo_result:
+        data['ch2_management']['cfo_name']['warning'] = cfo_result['warning']
+    if 'verification_url' in cfo_result:
+        data['ch2_management']['cfo_name']['verification_url'] = cfo_result['verification_url']
+    if 'reason' in cfo_result:
+        data['ch2_management']['cfo_name']['reason'] = cfo_result['reason']
+    if 'ai_as_of_date' in cfo_result:
+        data['ch2_management']['cfo_name']['ai_as_of_date'] = cfo_result['ai_as_of_date']
 
     # ========================================================================
     # CHAPTER 3: FINANCIALS
@@ -863,13 +1296,19 @@ def extract_stock_data(ticker):
                 data['ch3_financials']['liquidity_total']['extraction_status'] = 'extracted'
                 data['ch3_financials']['liquidity_total']['source'] = 'calculated.cash_plus_marketable_securities'
 
-        # Total Debt
+        # Total Debt - Try multiple XBRL tags
         total_debt_data = get_latest_fact_with_date(sec_facts, 'LongTermDebtAndCapitalLeaseObligations')
         if not total_debt_data:
             total_debt_data = get_latest_fact_with_date(sec_facts, 'LongTermDebt')
         if not total_debt_data:
+            total_debt_data = get_latest_fact_with_date(sec_facts, 'DebtLongtermAndShorttermCombinedAmount')
+        if not total_debt_data:
+            # Try to combine current + noncurrent debt
             debt_current_data = get_latest_fact_with_date(sec_facts, 'DebtCurrent')
             debt_noncurrent_data = get_latest_fact_with_date(sec_facts, 'LongTermDebtNoncurrent')
+            if not debt_noncurrent_data:
+                debt_noncurrent_data = get_latest_fact_with_date(sec_facts, 'LongTermDebtAndCapitalLeaseObligationsNoncurrent')
+
             if debt_current_data or debt_noncurrent_data:
                 debt_current_val = debt_current_data[0] if debt_current_data else 0
                 debt_noncurrent_val = debt_noncurrent_data[0] if debt_noncurrent_data else 0
@@ -885,6 +1324,17 @@ def extract_stock_data(ticker):
             data['ch3_financials']['total_debt']['extraction_status'] = 'extracted'
             data['ch3_financials']['total_debt']['source'] = 'sec_xbrl_companyfacts.debt_tags_combined'
             data['ch3_financials']['total_debt']['as_of_date'] = debt_date
+
+            # Check if debt data is stale (>12 months old)
+            import datetime as dt
+            debt_date_obj = dt.datetime.strptime(debt_date, '%Y-%m-%d')
+            months_old = (dt.datetime.now() - debt_date_obj).days / 30.44
+            if months_old > 12:
+                data['ch3_financials']['total_debt']['warning'] = f'Stale debt data ({months_old:.1f} months old); refresh from latest 10-Q/K recommended'
+                log(f"⚠️  Debt data is {months_old:.1f} months old (as of {debt_date})")
+        else:
+            # Debt not found in XBRL - will try 10-Q fallback if triggered
+            log("⚠️  Debt not found in XBRL tags - will attempt 10-Q fallback if needed")
 
     # ========================================================================
     # PHASE 2: 10-Q FALLBACK CHECK
@@ -911,6 +1361,12 @@ def extract_stock_data(ticker):
         log(f"Gross margin {data['ch3_financials']['gross_margin_current']['value']}% is implausible - triggering 10-Q fallback")
         use_10q_fallback = True
         fallback_reason = f"implausible_gm_{data['ch3_financials']['gross_margin_current']['value']}"
+
+    # Also trigger if debt is missing (common for microcaps/spinoffs)
+    if data['ch3_financials']['total_debt']['value'] is None:
+        log("Debt missing from XBRL - triggering 10-Q fallback")
+        use_10q_fallback = True
+        fallback_reason = f"missing_debt_xbrl"
 
     # Execute 10-Q fallback if needed
     if use_10q_fallback and GEMINI_API_KEY:
@@ -1039,6 +1495,18 @@ def extract_stock_data(ticker):
     # Task 3.1: Revenue Growth 5-Year CAGR
     revenue_series = data['ch3_financials']['revenue_5y_series'].get('value')
     if revenue_series and len(revenue_series) >= 2:
+        # Check time-series continuity (flag gaps > 1 year)
+        dates_sorted = [entry['date'] for entry in revenue_series]
+        has_gap = False
+        for i in range(len(dates_sorted) - 1):
+            from datetime import datetime as dt
+            date1 = dt.strptime(dates_sorted[i], '%Y-%m-%d')
+            date2 = dt.strptime(dates_sorted[i+1], '%Y-%m-%d')
+            years_diff = abs((date1 - date2).days / 365.25)
+            if years_diff > 1.5:  # Gap > 18 months
+                has_gap = True
+                log(f"⚠️  Revenue series has gap: {dates_sorted[i+1]} → {dates_sorted[i]} ({years_diff:.1f} years)")
+
         # Series is sorted newest to oldest, so reverse for CAGR calc
         oldest_revenue = revenue_series[-1]['value']
         newest_revenue = revenue_series[0]['value']
@@ -1049,7 +1517,9 @@ def extract_stock_data(ticker):
             data['ch3_financials']['revenue_growth_5y_cagr']['value'] = round(revenue_cagr, 2)
             data['ch3_financials']['revenue_growth_5y_cagr']['extraction_status'] = 'extracted'
             data['ch3_financials']['revenue_growth_5y_cagr']['source'] = 'calculated.from_revenue_series'
-            log(f"Calculated Revenue 5Y CAGR: {revenue_cagr:.2f}%")
+            if has_gap:
+                data['ch3_financials']['revenue_growth_5y_cagr']['warning'] = 'Time series has gaps; CAGR may be distorted'
+            log(f"Calculated Revenue 5Y CAGR: {revenue_cagr:.2f}%{' (with gaps)' if has_gap else ''}")
 
     # Task 1.6: Margin Trends (5-Year Gross & Operating Margins)
     if sec_facts and revenue_series:
@@ -1265,15 +1735,27 @@ def extract_stock_data(ticker):
             if income_tax_expense:
                 ebit += income_tax_expense
 
-            interest_coverage = ebit / interest_expense_current
-            data['ch3_financials']['interest_coverage_ratio'] = {
-                'value': round(interest_coverage, 2),
-                'source': 'calculated.EBIT / InterestExpense',
-                'unit': 'ratio',
-                'extraction_status': 'extracted',
-                'interpretation': '>2.5 is healthy, <1.5 indicates financial stress'
-            }
-            log(f"Calculated Interest Coverage: {interest_coverage:.2f}x")
+            # Only compute ratio if EBIT is positive; otherwise report as NM
+            if ebit > 0:
+                interest_coverage = ebit / interest_expense_current
+                data['ch3_financials']['interest_coverage_ratio'] = {
+                    'value': round(interest_coverage, 2),
+                    'source': 'calculated.EBIT / InterestExpense',
+                    'unit': 'ratio',
+                    'extraction_status': 'extracted',
+                    'interpretation': '>2.5 is healthy, <1.5 indicates financial stress'
+                }
+                log(f"Calculated Interest Coverage: {interest_coverage:.2f}x")
+            else:
+                data['ch3_financials']['interest_coverage_ratio'] = {
+                    'value': None,
+                    'source': 'calculated.EBIT / InterestExpense',
+                    'unit': 'ratio',
+                    'extraction_status': 'not_meaningful',
+                    'reason': f'NM (negative EBIT: ${ebit:,.0f})',
+                    'interpretation': 'Company has negative EBIT; cannot service debt from operations'
+                }
+                log(f"Interest Coverage: NM (negative EBIT: ${ebit:,.0f})")
 
         # Task 3.2: Free Cash Flow 5-Year Series
         ocf_series = get_fact_series(sec_facts, 'NetCashProvidedByUsedInOperatingActivities', 5)
@@ -1305,6 +1787,26 @@ def extract_stock_data(ticker):
                 data['ch3_financials']['fcf_5y_series']['extraction_status'] = 'extracted'
                 data['ch3_financials']['fcf_5y_series']['source'] = 'calculated.operating_cf_minus_capex'
                 log(f"Calculated FCF 5Y series: {len(fcf_series)} periods")
+
+                # Cash Runway Analysis (for negative-FCF companies)
+                cash_for_runway = data['ch3_financials'].get('liquidity_total', {}).get('value') or data['ch3_financials'].get('cash_and_equivalents', {}).get('value')
+                if fcf_series and cash_for_runway:
+                    fcf_latest = fcf_series[0].get('value')
+                    if fcf_latest < 0:  # Negative FCF = cash burn
+                        quarterly_burn = abs(fcf_latest)
+                        runway_years = float(cash_for_runway) / quarterly_burn
+                        runway_months = runway_years * 12
+
+                        data['ch3_financials']['cash_runway_months'] = {
+                            'value': round(runway_months, 1),
+                            'source': 'calculated.cash / abs(fcf_ttm)',
+                            'unit': 'months',
+                            'extraction_status': 'extracted',
+                            'interpretation': f'Months of runway at current burn rate (${quarterly_burn:,.0f}/year)',
+                            'cash_balance': float(cash_for_runway),
+                            'annual_burn': quarterly_burn
+                        }
+                        log(f"Cash Runway: {runway_months:.1f} months (Cash: ${cash_for_runway:,.0f}, Burn: ${quarterly_burn:,.0f}/yr)")
 
                 # Enhancement: FCF per Share (latest FCF / shares outstanding)
                 shares_for_fcf = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
@@ -1521,103 +2023,124 @@ def extract_stock_data(ticker):
         shares_outstanding = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
 
         if fcf_series_for_dcf and len(fcf_series_for_dcf) >= 2 and shares_outstanding and shares_outstanding > 0:
-            # Task 3.11: Determine growth rate from historical revenue CAGR
-            revenue_cagr_value = data['ch3_financials']['revenue_growth_5y_cagr'].get('value')
-            if revenue_cagr_value:
-                # Use historical revenue CAGR, capped at realistic limits (max 15%, min 0%)
-                # Per feedback: cap at min(historical_cagr, 15%) to avoid unrealistic projections
-                growth_rate = max(0, min(revenue_cagr_value / 100, 0.15))
-            else:
-                growth_rate = 0.10  # Default 10% if no historical data
-
-            # Task 3.12: Determine discount rate (simplified WACC)
-            # For simplicity, use 10% default (approximates WACC for many companies)
-            # A full WACC would require: risk-free rate, beta, equity risk premium, cost of debt
-            discount_rate = 0.10
-            terminal_growth = 0.03  # Long-term GDP growth assumption
-
             # Get base FCF (most recent year)
             base_fcf = fcf_series_for_dcf[0]['value']
 
-            # Task 3.9-3.10: DCF Calculation (2-stage model)
-            # Stage 1: High growth for 5 years
-            # Stage 2: Terminal value with perpetual growth
-
-            pv_fcf_stage1 = 0
-            fcf_projections = []
-
-            for year in range(1, 6):  # Years 1-5
-                projected_fcf = base_fcf * ((1 + growth_rate) ** year)
-                pv_fcf = projected_fcf / ((1 + discount_rate) ** year)
-                pv_fcf_stage1 += pv_fcf
-                fcf_projections.append({
-                    'year': year,
-                    'fcf': round(projected_fcf, 0),
-                    'pv': round(pv_fcf, 0)
-                })
-
-            # Terminal value: FCF_year5 × (1 + terminal_growth) / (discount_rate - terminal_growth)
-            fcf_year5 = base_fcf * ((1 + growth_rate) ** 5)
-            terminal_value = fcf_year5 * (1 + terminal_growth) / (discount_rate - terminal_growth)
-            pv_terminal_value = terminal_value / ((1 + discount_rate) ** 5)
-
-            # Enterprise Value = PV of Stage 1 FCFs + PV of Terminal Value
-            enterprise_value_dcf = pv_fcf_stage1 + pv_terminal_value
-
-            # Equity Value = EV - Net Debt
-            net_debt = 0
-            debt_value_dcf = data['ch3_financials']['total_debt'].get('value', 0) or 0
-            cash_value_dcf = data['ch3_financials'].get('liquidity_total', {}).get('value') or data['ch3_financials']['cash_and_equivalents'].get('value', 0) or 0
-            net_debt = float(debt_value_dcf) - float(cash_value_dcf)
-
-            equity_value = enterprise_value_dcf - net_debt
-
-            # Fair value per share
-            fair_value_per_share = equity_value / shares_outstanding
-
-            # Store DCF results
-            data['ch3_financials']['dcf_fair_value'] = {
-                'value': round(fair_value_per_share, 2),
-                'source': 'calculated.dcf_model',
-                'unit': 'USD_per_share',
-                'extraction_status': 'extracted'
-            }
-
-            data['ch3_financials']['dcf_assumptions'] = {
-                'growth_rate': round(growth_rate * 100, 2),
-                'discount_rate': round(discount_rate * 100, 2),
-                'terminal_growth': round(terminal_growth * 100, 2),
-                'base_fcf': base_fcf,
-                'shares_outstanding': shares_outstanding,
-                'source': 'calculated.from_historical_or_default',
-                'extraction_status': 'extracted'
-            }
-
-            data['ch3_financials']['dcf_valuation_detail'] = {
-                'fcf_projections': fcf_projections,
-                'pv_fcf_stage1': round(pv_fcf_stage1, 0),
-                'terminal_value': round(terminal_value, 0),
-                'pv_terminal_value': round(pv_terminal_value, 0),
-                'enterprise_value': round(enterprise_value_dcf, 0),
-                'net_debt': round(net_debt, 0),
-                'equity_value': round(equity_value, 0),
-                'source': 'calculated.dcf_model',
-                'extraction_status': 'extracted'
-            }
-
-            log(f"Calculated DCF Fair Value: ${fair_value_per_share:.2f}/share (growth: {growth_rate*100:.1f}%, discount: {discount_rate*100:.1f}%)")
-
-            # Calculate upside/downside vs current price (use the price variable from top-level fetch)
-            if price:
-                upside_pct = ((fair_value_per_share - float(price)) / float(price)) * 100
-                data['ch3_financials']['dcf_upside_downside'] = {
-                    'value': round(upside_pct, 2),
-                    'source': 'calculated.fair_value_vs_current_price',
-                    'unit': 'percentage',
-                    'extraction_status': 'extracted',
-                    'interpretation': 'Positive = undervalued, Negative = overvalued'
+            # GUARD CLAUSE: DCF not applicable if base FCF is negative
+            if base_fcf <= 0:
+                log(f"⚠️  DCF skipped - negative base FCF (${base_fcf:,.0f}). Company must reach FCF breakeven first.")
+                data['ch3_financials']['dcf_fair_value'] = {
+                    'value': None,
+                    'source': 'calculated.dcf_model',
+                    'unit': 'USD_per_share',
+                    'extraction_status': 'not_applicable',
+                    'reason': f'DCF not meaningful with negative base FCF (${base_fcf:,.0f}). Company must reach FCF breakeven before DCF valuation is appropriate.'
                 }
-                log(f"DCF Upside/Downside: {upside_pct:+.1f}%")
+                data['ch3_financials']['dcf_assumptions'] = {
+                    'growth_rate': None,
+                    'discount_rate': None,
+                    'terminal_growth': None,
+                    'base_fcf': base_fcf,
+                    'shares_outstanding': shares_outstanding,
+                    'source': 'n/a',
+                    'extraction_status': 'not_applicable',
+                    'reason': 'Negative base FCF'
+                }
+            else:
+                # Task 3.11: Determine growth rate from historical revenue CAGR
+                revenue_cagr_value = data['ch3_financials']['revenue_growth_5y_cagr'].get('value')
+                if revenue_cagr_value:
+                    # Use historical revenue CAGR, capped at realistic limits (max 15%, min 0%)
+                    # Per feedback: cap at min(historical_cagr, 15%) to avoid unrealistic projections
+                    growth_rate = max(0, min(revenue_cagr_value / 100, 0.15))
+                else:
+                    growth_rate = 0.10  # Default 10% if no historical data
+
+                # Task 3.12: Determine discount rate (simplified WACC)
+                # For simplicity, use 10% default (approximates WACC for many companies)
+                # A full WACC would require: risk-free rate, beta, equity risk premium, cost of debt
+                discount_rate = 0.10
+                terminal_growth = 0.03  # Long-term GDP growth assumption
+
+                # Task 3.9-3.10: DCF Calculation (2-stage model)
+                # Stage 1: High growth for 5 years
+                # Stage 2: Terminal value with perpetual growth
+
+                pv_fcf_stage1 = 0
+                fcf_projections = []
+
+                for year in range(1, 6):  # Years 1-5
+                    projected_fcf = base_fcf * ((1 + growth_rate) ** year)
+                    pv_fcf = projected_fcf / ((1 + discount_rate) ** year)
+                    pv_fcf_stage1 += pv_fcf
+                    fcf_projections.append({
+                        'year': year,
+                        'fcf': round(projected_fcf, 0),
+                        'pv': round(pv_fcf, 0)
+                    })
+
+                # Terminal value: FCF_year5 × (1 + terminal_growth) / (discount_rate - terminal_growth)
+                fcf_year5 = base_fcf * ((1 + growth_rate) ** 5)
+                terminal_value = fcf_year5 * (1 + terminal_growth) / (discount_rate - terminal_growth)
+                pv_terminal_value = terminal_value / ((1 + discount_rate) ** 5)
+
+                # Enterprise Value = PV of Stage 1 FCFs + PV of Terminal Value
+                enterprise_value_dcf = pv_fcf_stage1 + pv_terminal_value
+
+                # Equity Value = EV - Net Debt
+                net_debt = 0
+                debt_value_dcf = data['ch3_financials']['total_debt'].get('value', 0) or 0
+                cash_value_dcf = data['ch3_financials'].get('liquidity_total', {}).get('value') or data['ch3_financials']['cash_and_equivalents'].get('value', 0) or 0
+                net_debt = float(debt_value_dcf) - float(cash_value_dcf)
+
+                equity_value = enterprise_value_dcf - net_debt
+
+                # Fair value per share
+                fair_value_per_share = equity_value / shares_outstanding
+
+                # Store DCF results
+                data['ch3_financials']['dcf_fair_value'] = {
+                    'value': round(fair_value_per_share, 2),
+                    'source': 'calculated.dcf_model',
+                    'unit': 'USD_per_share',
+                    'extraction_status': 'extracted'
+                }
+
+                data['ch3_financials']['dcf_assumptions'] = {
+                    'growth_rate': round(growth_rate * 100, 2),
+                    'discount_rate': round(discount_rate * 100, 2),
+                    'terminal_growth': round(terminal_growth * 100, 2),
+                    'base_fcf': base_fcf,
+                    'shares_outstanding': shares_outstanding,
+                    'source': 'calculated.from_historical_or_default',
+                    'extraction_status': 'extracted'
+                }
+
+                data['ch3_financials']['dcf_valuation_detail'] = {
+                    'fcf_projections': fcf_projections,
+                    'pv_fcf_stage1': round(pv_fcf_stage1, 0),
+                    'terminal_value': round(terminal_value, 0),
+                    'pv_terminal_value': round(pv_terminal_value, 0),
+                    'enterprise_value': round(enterprise_value_dcf, 0),
+                    'net_debt': round(net_debt, 0),
+                    'equity_value': round(equity_value, 0),
+                    'source': 'calculated.dcf_model',
+                    'extraction_status': 'extracted'
+                }
+
+                log(f"Calculated DCF Fair Value: ${fair_value_per_share:.2f}/share (growth: {growth_rate*100:.1f}%, discount: {discount_rate*100:.1f}%)")
+
+                # Calculate upside/downside vs current price (use the price variable from top-level fetch)
+                if price:
+                    upside_pct = ((fair_value_per_share - float(price)) / float(price)) * 100
+                    data['ch3_financials']['dcf_upside_downside'] = {
+                        'value': round(upside_pct, 2),
+                        'source': 'calculated.fair_value_vs_current_price',
+                        'unit': 'percentage',
+                        'extraction_status': 'extracted',
+                        'interpretation': 'Positive = undervalued, Negative = overvalued'
+                    }
+                    log(f"DCF Upside/Downside: {upside_pct:+.1f}%")
 
     # ========================================================================
     # CHAPTER 4: MARKET SENTIMENT
@@ -1684,16 +2207,26 @@ def extract_stock_data(ticker):
         ratings['strong_sell'] = av_overview.get('AnalystRatingStrongSell')
         ratings['extraction_status'] = 'extracted'
 
-        # Moving averages
+        # Moving averages - compute price vs MA percentage
         dma50 = av_overview.get('50DayMovingAverage')
-        if dma50 and dma50 != 'None':
-            data['ch4_market_sentiment']['price_vs_50dma']['value'] = float(dma50)
+        if dma50 and dma50 != 'None' and price:
+            ma_50_val = float(dma50)
+            price_vs_50 = ((float(price) / ma_50_val) - 1) * 100
+            data['ch4_market_sentiment']['price_vs_50dma']['value'] = round(price_vs_50, 2)
+            data['ch4_market_sentiment']['price_vs_50dma']['unit'] = 'percentage'
             data['ch4_market_sentiment']['price_vs_50dma']['extraction_status'] = 'extracted'
+            data['ch4_market_sentiment']['price_vs_50dma']['ma_50'] = ma_50_val
+            data['ch4_market_sentiment']['price_vs_50dma']['interpretation'] = 'Positive = price above MA, Negative = price below MA'
 
         dma200 = av_overview.get('200DayMovingAverage')
-        if dma200 and dma200 != 'None':
-            data['ch4_market_sentiment']['price_vs_200dma']['value'] = float(dma200)
+        if dma200 and dma200 != 'None' and price:
+            ma_200_val = float(dma200)
+            price_vs_200 = ((float(price) / ma_200_val) - 1) * 100
+            data['ch4_market_sentiment']['price_vs_200dma']['value'] = round(price_vs_200, 2)
+            data['ch4_market_sentiment']['price_vs_200dma']['unit'] = 'percentage'
             data['ch4_market_sentiment']['price_vs_200dma']['extraction_status'] = 'extracted'
+            data['ch4_market_sentiment']['price_vs_200dma']['ma_200'] = ma_200_val
+            data['ch4_market_sentiment']['price_vs_200dma']['interpretation'] = 'Positive = price above MA, Negative = price below MA'
 
     # Short interest from Finviz
     short_interest = get_short_interest_from_finviz(ticker)
@@ -1715,6 +2248,27 @@ def extract_stock_data(ticker):
     # ========================================================================
     # CHAPTER 6: RISK ASSESSMENT (SWOT ANALYSIS)
     # ========================================================================
+
+    # Extract Item 1A Risk Factors from latest 10-K
+    try:
+        from sec_parser import get_filing_url, fetch_filing_html, extract_10k_item, extract_risk_factors
+        filing_url = get_filing_url(cik, '10-K')
+        if filing_url:
+            log(f"Fetching 10-K Item 1A: {filing_url}")
+            filing_html = fetch_filing_html(filing_url)
+            if filing_html:
+                item_1a_text = extract_10k_item(filing_html, 'Item 1A')
+                if item_1a_text:
+                    risks_list = extract_risk_factors(item_1a_text)
+                    # Take top 5 risks
+                    top_risks = [r['title'] for r in risks_list[:5] if r.get('title')]
+                    if top_risks:
+                        data['ch6_risk_swot']['risks_from_10k']['value'] = top_risks
+                        data['ch6_risk_swot']['risks_from_10k']['extraction_status'] = 'extracted'
+                        data['ch6_risk_swot']['risks_from_10k']['source'] = f'sec_10k.Item1A_RiskFactors.CIK{cik}'
+                        log(f"Extracted {len(top_risks)} risks from 10-K Item 1A")
+    except Exception as e:
+        log(f"⚠️  Could not extract Item 1A risks: {e}")
 
     # Task 6.3: SWOT Strengths - synthesized from financial metrics
     strengths = []
@@ -1741,8 +2295,10 @@ def extract_stock_data(ticker):
         # Check if FCF is positive and growing
         latest_fcf = fcf_series[0].get('value', 0)
         oldest_fcf = fcf_series[-1].get('value', 0)
+        # ONLY add strength if BOTH are positive AND growing
         if latest_fcf > 0 and oldest_fcf > 0 and latest_fcf > oldest_fcf:
             strengths.append("Strong and growing free cash flow generation provides financial flexibility")
+        # Note: If FCF is negative or declining, this is not a strength - will be captured in weaknesses
 
     interest_coverage = data['ch3_financials'].get('interest_coverage_ratio', {}).get('value')
     if interest_coverage and interest_coverage > 5:
@@ -1925,19 +2481,43 @@ def extract_stock_data(ticker):
     dcf_base = data['ch3_financials'].get('dcf_fair_value', {}).get('value')
     current_price_conclusion = data['ch4_market_sentiment'].get('current_price', {}).get('value')
     revenue_cagr = data['ch3_financials'].get('revenue_growth_5y_cagr', {}).get('value')
+    dcf_assumptions = data['ch3_financials'].get('dcf_assumptions', {})
+    fcf_series_for_scenarios = data['ch3_financials'].get('fcf_5y_series', {}).get('value')
+    shares_outstanding_for_scenarios = dcf_assumptions.get('shares_outstanding')
 
-    if dcf_base and current_price_conclusion and revenue_cagr is not None:
-        # Base case already calculated
-        # Bull case: +2% growth rate assumption
-        growth_bull = min((revenue_cagr / 100) + 0.02, 0.30)  # Cap at 30%
-        # Bear case: -3% growth rate assumption
-        growth_bear = max((revenue_cagr / 100) - 0.03, 0.00)  # Floor at 0%
+    # Only run scenarios if DCF was successfully computed (positive base FCF)
+    if dcf_base and current_price_conclusion and revenue_cagr is not None and dcf_assumptions.get('extraction_status') == 'extracted':
+        # Get base case parameters
+        base_growth = dcf_assumptions.get('growth_rate', 10) / 100  # Already stored as percentage
+        discount_rate = dcf_assumptions.get('discount_rate', 10) / 100
+        terminal_growth = dcf_assumptions.get('terminal_growth', 3) / 100
+        base_fcf = dcf_assumptions.get('base_fcf')
 
-        # Recalculate DCF for scenarios (simplified - use ratio to base case)
-        # Bull case assumes higher growth
-        dcf_bull = dcf_base * (1 + (growth_bull - revenue_cagr/100) * 5)  # Rough 5-year impact
-        # Bear case assumes lower growth
-        dcf_bear = dcf_base * (1 + (growth_bear - revenue_cagr/100) * 5)
+        # Bull case: +2% growth rate assumption (or 20% boost)
+        growth_bull = min(base_growth + 0.02, 0.30)  # Cap at 30%
+        # Bear case: -3% growth rate assumption (or 30% cut)
+        growth_bear = max(base_growth - 0.03, 0.00)  # Floor at 0%
+
+        # Helper function to compute DCF with given growth rate
+        def compute_dcf_scenario(base_fcf, growth, discount, terminal_g, shares):
+            pv_stage1 = sum(
+                (base_fcf * ((1 + growth) ** yr)) / ((1 + discount) ** yr)
+                for yr in range(1, 6)
+            )
+            fcf_yr5 = base_fcf * ((1 + growth) ** 5)
+            terminal_val = fcf_yr5 * (1 + terminal_g) / (discount - terminal_g)
+            pv_terminal = terminal_val / ((1 + discount) ** 5)
+            ev = pv_stage1 + pv_terminal
+            # Net debt
+            debt_val = data['ch3_financials']['total_debt'].get('value', 0) or 0
+            cash_val = data['ch3_financials'].get('liquidity_total', {}).get('value') or data['ch3_financials']['cash_and_equivalents'].get('value', 0) or 0
+            net_debt = float(debt_val) - float(cash_val)
+            equity_val = ev - net_debt
+            return equity_val / shares
+
+        # Compute bull and bear scenarios
+        dcf_bull = compute_dcf_scenario(base_fcf, growth_bull, discount_rate, terminal_growth, shares_outstanding_for_scenarios)
+        dcf_bear = compute_dcf_scenario(base_fcf, growth_bear, discount_rate, terminal_growth, shares_outstanding_for_scenarios)
 
         data['ch7_conclusion']['dcf_scenario_analysis'] = {
             'value': {
@@ -1952,11 +2532,20 @@ def extract_stock_data(ticker):
             'extraction_status': 'extracted',
             'assumptions': {
                 'bull_growth': f"{growth_bull*100:.1f}%",
-                'base_growth': f"{revenue_cagr:.1f}%",
+                'base_growth': f"{base_growth*100:.1f}%",
                 'bear_growth': f"{growth_bear*100:.1f}%"
             }
         }
         log(f"DCF Scenarios - Bull: ${dcf_bull:.2f}, Base: ${dcf_base:.2f}, Bear: ${dcf_bear:.2f}")
+    elif dcf_base is None:
+        # DCF was not applicable (negative FCF) - skip scenarios
+        log("⚠️  DCF scenarios skipped - base DCF not applicable (negative FCF)")
+        data['ch7_conclusion']['dcf_scenario_analysis'] = {
+            'value': None,
+            'source': 'calculated.dcf_scenarios',
+            'extraction_status': 'not_applicable',
+            'reason': 'Base DCF not computable due to negative FCF'
+        }
 
     # Task 7.1 & 7.2: Bull and Bear Case Summaries
     bull_points = []
@@ -1982,9 +2571,13 @@ def extract_stock_data(ticker):
     if margin_trend and margin_trend > 2:
         bull_points.append(f"Expanding margins (+{margin_trend:.1f}pp) demonstrate operating leverage")
     if fcf_series and len(fcf_series) >= 2:
-        fcf_growth = ((fcf_series[0]['value'] - fcf_series[-1]['value']) / abs(fcf_series[-1]['value'])) * 100
-        if fcf_growth > 10:
-            bull_points.append(f"Strong FCF growth of {fcf_growth:.1f}% over 5 years")
+        latest_fcf = fcf_series[0]['value']
+        oldest_fcf = fcf_series[-1]['value']
+        # Only claim FCF growth if BOTH values are positive AND growing
+        if latest_fcf > 0 and oldest_fcf > 0 and latest_fcf > oldest_fcf:
+            fcf_growth = ((latest_fcf - oldest_fcf) / oldest_fcf) * 100
+            if fcf_growth > 10:
+                bull_points.append(f"Strong FCF growth of {fcf_growth:.1f}% over {len(fcf_series)-1} years")
     if current_ratio and current_ratio > 1.5:
         bull_points.append(f"Healthy liquidity with current ratio of {current_ratio:.2f}")
 
@@ -2031,7 +2624,25 @@ def extract_stock_data(ticker):
     outlook_text = ""
     recommendation = "HOLD"
 
-    if dcf_upside:
+    if dcf_base is None:
+        # DCF not applicable - use alternative valuation guidance
+        outlook_text = f"Stock trading at ${current_price_conclusion:.2f}. DCF valuation not applicable due to negative free cash flow. "
+        outlook_text += "Valuation should be based on EV/Sales or EV/Gross Profit multiples relative to comparable companies. "
+        outlook_text += "Monitor cash runway and path to FCF breakeven before applying DCF framework."
+        recommendation = "NO_RATING"
+        data['ch7_conclusion']['neutral_outlook'] = {
+            'value': outlook_text,
+            'source': 'synthesized.alternative_valuation_guidance',
+            'extraction_status': 'extracted'
+        }
+        data['ch7_conclusion']['recommendation'] = {
+            'value': recommendation,
+            'source': 'n/a',
+            'extraction_status': 'not_applicable',
+            'reason': 'DCF not computable; requires EV-based comparable valuation',
+            'interpretation': 'Complete EV calculation and comp analysis before rating'
+        }
+    elif dcf_upside:
         if dcf_upside > 30:
             outlook_text = f"Stock trading at ${current_price_conclusion:.2f} appears UNDERVALUED vs DCF fair value of ${dcf_base:.2f} ({dcf_upside:.1f}% upside). "
             recommendation = "BUY"
@@ -2042,24 +2653,24 @@ def extract_stock_data(ticker):
             outlook_text = f"Stock trading at ${current_price_conclusion:.2f} is FAIRLY VALUED vs DCF fair value of ${dcf_base:.2f} ({dcf_upside:+.1f}%). "
             recommendation = "HOLD"
 
-    # Add context from scenarios
-    if 'dcf_scenario_analysis' in data['ch7_conclusion']:
-        scenarios = data['ch7_conclusion']['dcf_scenario_analysis'].get('value')
-        if scenarios:
-            outlook_text += f"Bull case (${scenarios['bull_case']:.2f}) offers {scenarios['bull_upside']:.1f}% upside, while bear case (${scenarios['bear_case']:.2f}) presents {abs(scenarios['bear_downside']):.1f}% downside risk."
+        # Add context from scenarios
+        if 'dcf_scenario_analysis' in data['ch7_conclusion']:
+            scenarios = data['ch7_conclusion']['dcf_scenario_analysis'].get('value')
+            if scenarios:
+                outlook_text += f"Bull case (${scenarios['bull_case']:.2f}) offers {scenarios['bull_upside']:.1f}% upside, while bear case (${scenarios['bear_case']:.2f}) presents {abs(scenarios['bear_downside']):.1f}% downside risk."
 
-    data['ch7_conclusion']['neutral_outlook'] = {
-        'value': outlook_text,
-        'source': 'synthesized.dcf_vs_current_price',
-        'extraction_status': 'extracted'
-    }
+        data['ch7_conclusion']['neutral_outlook'] = {
+            'value': outlook_text,
+            'source': 'synthesized.dcf_vs_current_price',
+            'extraction_status': 'extracted'
+        }
 
-    data['ch7_conclusion']['recommendation'] = {
-        'value': recommendation,
-        'source': 'calculated.from_dcf_upside_downside',
-        'extraction_status': 'extracted',
-        'interpretation': 'BUY if >30% upside, SELL if >30% downside, otherwise HOLD'
-    }
+        data['ch7_conclusion']['recommendation'] = {
+            'value': recommendation,
+            'source': 'calculated.from_dcf_upside_downside',
+            'extraction_status': 'extracted',
+            'interpretation': 'BUY if >30% upside, SELL if >30% downside, otherwise HOLD'
+        }
 
     log(f"Investment Recommendation: {recommendation}")
 
@@ -2089,6 +2700,28 @@ def extract_stock_data(ticker):
         passed.append({'gate': 'EV Bridge COMPLETE', 'details': f'Enterprise value: ${ev_val/1e9:.2f}B'})
     else:
         failed.append({'gate': 'EV Bridge INCOMPLETE - BLOCKING', 'reason': 'Missing required components', 'impact': 'Cannot calculate EV multiples or comparable valuation'})
+
+    # Gate 4: Check for AI-sourced data (provenance warning)
+    ai_sourced_fields = []
+
+    # Check CEO
+    if data['ch2_management'].get('ceo_name', {}).get('source') == 'gemini_ai.fallback':
+        ai_sourced_fields.append(f"CEO name: {ceo_name}")
+
+    # Check CFO
+    if data['ch2_management'].get('cfo_name', {}).get('source') == 'gemini_ai.fallback':
+        ai_sourced_fields.append(f"CFO name: {cfo_name}")
+
+    # Check business description
+    if data['ch1_business'].get('business_model_description', {}).get('source') == 'gemini_ai.fallback':
+        ai_sourced_fields.append("Business description")
+
+    if ai_sourced_fields:
+        warnings.append({
+            'gate': 'AI-sourced data present',
+            'reason': f"{len(ai_sourced_fields)} field(s) extracted using Gemini AI fallback: {', '.join(ai_sourced_fields)}",
+            'recommendation': 'Verify AI-sourced fields from SEC filings (DEF 14A, 10-K Item 1)'
+        })
 
     # Store quality gates (create provenance section if needed)
     if 'provenance' not in data:

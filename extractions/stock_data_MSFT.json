@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-02 19:32:32",
+    "extraction_date": "2025-10-03 13:03:58",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -23,14 +23,15 @@
       "extraction_status": "extracted"
     },
     "analysis_date": {
-      "value": "2025-10-02",
+      "value": "2025-10-03",
       "source": "system.current_date",
       "extraction_status": "extracted"
     },
     "business_model_description": {
       "value": "Microsoft Corporation is a leading American multinational technology company known for its production of software, consumer electronics, and personal computing solutions. The company is best recognized for its Microsoft Windows operating systems, the Microsoft Office productivity suite, and web browsers such as Internet Explorer and Edge. Additionally, Microsoft has made significant strides in hardware, notably with the Xbox gaming platform and the Surface line of touchscreen devices. As a dominant player in the information technology sector, Microsoft consistently ranks among the top companies globally, reflecting its substantial influence and critical role in shaping digital innovation and productivity across various industries.",
       "source": "alphavantage_overview.Description",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "confidence": "high"
     },
     "sector": {
       "value": "TECHNOLOGY",
@@ -43,7 +44,7 @@
       "extraction_status": "extracted"
     },
     "market_cap": {
-      "value": "3863091085000",
+      "value": "3863090823000",
       "source": "alphavantage_overview.MarketCapitalization",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -104,12 +105,14 @@
     "ceo_name": {
       "value": "Satya Nadella",
       "source": "verified.MSFT_leadership",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "confidence": "verified"
     },
     "cfo_name": {
       "value": "Amy Hood",
       "source": "verified.MSFT_leadership",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "confidence": "verified"
     },
     "roic_current": {
       "value": 28.57,
@@ -194,7 +197,7 @@
   },
   "ch3_financials": {
     "market_cap": {
-      "value": "3863091085000",
+      "value": "3863090823000",
       "source": "alphavantage_overview.MarketCapitalization",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -236,19 +239,22 @@
       "value": 68.82,
       "source": "calculated.sec_xbrl_10K.(Revenue - CostOfRevenue)/Revenue",
       "unit": "percentage",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "period_end_date": "2025-06-30"
     },
     "operating_margin_current": {
       "value": 44.9,
       "source": "alphavantage_overview.OperatingMarginTTM",
       "unit": "percentage",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "period": "TTM"
     },
     "net_margin_current": {
       "value": 36.1,
       "source": "alphavantage_overview.ProfitMargin",
       "unit": "percentage",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "period": "TTM"
     },
     "fcf_5y_series": {
       "value": [
@@ -294,13 +300,15 @@
       "value": 30242000000,
       "source": "sec_xbrl.Cash",
       "unit": "USD",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "as_of_date": "2025-06-30"
     },
     "marketable_securities_current": {
       "value": 64323000000,
       "source": "sec_xbrl.ShortTermInvestments",
       "unit": "USD",
-      "extraction_status": "extracted"
+      "extraction_status": "extracted",
+      "as_of_date": "2025-06-30"
     },
     "marketable_securities_noncurrent": {
       "value": null,
@@ -320,10 +328,18 @@
       "source": "sec_xbrl_companyfacts.debt_tags_combined",
       "unit": "USD",
       "extraction_status": "extracted",
-      "reason": "Missing XBRL tags for recently spun-off companies"
+      "reason": "Missing XBRL tags for recently spun-off companies",
+      "as_of_date": "2025-06-30"
+    },
+    "cash_runway_months": {
+      "value": null,
+      "source": "calculated.cash / abs(fcf_ttm)",
+      "unit": "months",
+      "extraction_status": "pending",
+      "notes": "Only computed for negative-FCF companies"
     },
     "pe_ratio": {
-      "value": 38.02,
+      "value": 38.17,
       "source": "alphavantage_overview.PERatio",
       "unit": "multiple",
       "extraction_status": "extracted"
@@ -347,7 +363,7 @@
       "extraction_status": "pending"
     },
     "enterprise_value": {
-      "value": 3811677085000.0,
+      "value": 3811676823000.0,
       "source": "calculated.market_cap_plus_debt_minus_liquidity",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -456,14 +472,14 @@
       "extraction_status": "extracted"
     },
     "dcf_upside_downside": {
-      "value": -56.1,
+      "value": -55.77,
       "source": "calculated.fair_value_vs_current_price",
       "unit": "percentage",
       "extraction_status": "extracted",
       "interpretation": "Positive = undervalued, Negative = overvalued"
     },
     "pb_ratio": {
-      "value": 11.25,
+      "value": 11.16,
       "source": "calculated.current_price / book_value_per_share",
       "unit": "ratio",
       "extraction_status": "extracted"
@@ -477,13 +493,13 @@
   },
   "ch4_market_sentiment": {
     "current_price": {
-      "value": 519.71,
+      "value": 515.74,
       "source": "alphavantage_price_daily.latest_close",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "price_date": {
-      "value": "2025-10-01",
+      "value": "2025-10-02",
       "source": "alphavantage_price_daily.latest_date",
       "extraction_status": "extracted"
     },
@@ -510,16 +526,20 @@
       "reason": "No reliable API integration"
     },
     "price_vs_50dma": {
-      "value": 512.35,
+      "value": 0.57,
       "source": "alphavantage_overview.50DayMovingAverage",
-      "unit": "USD",
-      "extraction_status": "extracted"
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_50": 512.84,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
     },
     "price_vs_200dma": {
-      "value": 450.94,
+      "value": 14.2,
       "source": "alphavantage_overview.200DayMovingAverage",
-      "unit": "USD",
-      "extraction_status": "extracted"
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_200": 451.62,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
     }
   },
   "ch5_ownership": {
@@ -536,7 +556,7 @@
       "extraction_status": "extracted"
     },
     "institutional_ownership_pct": {
-      "value": 74.551,
+      "value": 74.548,
       "source": "alphavantage_overview.PercentInstitutions",
       "unit": "percentage",
       "extraction_status": "extracted"
@@ -570,7 +590,7 @@
     },
     "weaknesses": {
       "value": [
-        "Stock appears overvalued relative to DCF analysis (56.1% premium)"
+        "Stock appears overvalued relative to DCF analysis (55.8% premium)"
       ],
       "source": "synthesized.from_financial_metrics",
       "extraction_status": "extracted"
@@ -616,11 +636,11 @@
   "ch7_conclusion": {
     "dcf_scenario_analysis": {
       "value": {
-        "bull_case": 250.95,
+        "bull_case": 246.36,
         "base_case": 228.14,
-        "bear_case": 193.92,
-        "bull_upside": -51.71,
-        "bear_downside": -62.69
+        "bear_case": 202.98,
+        "bull_upside": -52.23,
+        "bear_downside": -60.64
       },
       "source": "calculated.dcf_scenarios",
       "unit": "USD_per_share",
@@ -636,20 +656,20 @@
         "Strong ROE of 29.6% indicates excellent capital efficiency",
         "High ROIC of 28.6% shows competitive moat and pricing power",
         "Premium gross margin of 68.8% reflects strong brand/product differentiation",
-        "Strong FCF growth of 27.6% over 5 years"
+        "Strong FCF growth of 27.6% over 4 years"
       ],
       "source": "synthesized.from_financial_metrics",
       "extraction_status": "extracted"
     },
     "bear_case_summary": {
       "value": [
-        "Stock appears overvalued by 56.1% vs DCF fair value"
+        "Stock appears overvalued by 55.8% vs DCF fair value"
       ],
       "source": "synthesized.from_financial_metrics",
       "extraction_status": "extracted"
     },
     "neutral_outlook": {
-      "value": "Stock trading at $519.71 appears OVERVALUED vs DCF fair value of $228.14 (56.1% downside). Bull case ($250.95) offers -51.7% upside, while bear case ($193.92) presents 62.7% downside risk.",
+      "value": "Stock trading at $515.74 appears OVERVALUED vs DCF fair value of $228.14 (55.8% downside). Bull case ($246.36) offers -52.2% upside, while bear case ($202.98) presents 60.6% downside risk.",
       "source": "synthesized.dcf_vs_current_price",
       "extraction_status": "extracted"
     },
@@ -658,18 +678,6 @@
       "source": "calculated.from_dcf_upside_downside",
       "extraction_status": "extracted",
       "interpretation": "BUY if >30% upside, SELL if >30% downside, otherwise HOLD"
-    }
-  },
-  "extraction_summary": {
-    "total_fields": 0,
-    "extracted_successfully": 0,
-    "extraction_failed": 0,
-    "not_implemented": 0,
-    "fields_by_status": {
-      "pending": [],
-      "extracted": [],
-      "broken": [],
-      "not_implemented": []
     }
   },
   "provenance": {

@@ -53,6 +53,20 @@
       "value": null,
       "source": "alphavantage_overview.Exchange",
       "extraction_status": "pending"
+    },
+    "key_competitors": {
+      "value": null,
+      "source": "gemini_search.competitors",
+      "extraction_status": "pending",
+      "as_of_date": null
+    },
+    "market_share": {
+      "value": null,
+      "geography": null,
+      "source": "gemini_search.market_share",
+      "unit": "percentage",
+      "extraction_status": "pending",
+      "as_of_date": null
     }
   },
 
@@ -166,6 +180,13 @@
       "unit": "USD",
       "extraction_status": "broken",
       "reason": "Missing XBRL tags for recently spun-off companies"
+    },
+    "cash_runway_months": {
+      "value": null,
+      "source": "calculated.cash / abs(fcf_ttm)",
+      "unit": "months",
+      "extraction_status": "pending",
+      "notes": "Only computed for negative-FCF companies"
     },
     "pe_ratio": {
       "value": null,
@@ -343,19 +364,6 @@
       "value": null,
       "source": "calculated.from_dcf_upside_downside",
       "extraction_status": "pending"
-    }
-  },
-
-  "extraction_summary": {
-    "total_fields": 0,
-    "extracted_successfully": 0,
-    "extraction_failed": 0,
-    "not_implemented": 0,
-    "fields_by_status": {
-      "pending": [],
-      "extracted": [],
-      "broken": [],
-      "not_implemented": []
     }
   }
 }

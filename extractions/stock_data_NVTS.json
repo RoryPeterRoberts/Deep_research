@@ -1,0 +1,663 @@
+{
+  "meta": {
+    "ticker": "NVTS",
+    "extraction_date": "2025-10-03 13:49:50",
+    "cik": "0001821769"
+  },
+  "data_sources": {
+    "alphavantage_overview": "https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={key}",
+    "alphavantage_price_daily": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={key}",
+    "sec_xbrl_companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+    "sec_submissions": "https://data.sec.gov/submissions/CIK{cik}.json",
+    "sec_form4_insider": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=4&owner=only&count=100"
+  },
+  "ch1_business": {
+    "company_name": {
+      "value": "Navitas Semiconductor Corp",
+      "source": "sec_submissions.name",
+      "extraction_status": "extracted"
+    },
+    "ticker_symbol": {
+      "value": "NVTS",
+      "source": "alphavantage_overview.Symbol",
+      "extraction_status": "extracted"
+    },
+    "analysis_date": {
+      "value": "2025-10-03",
+      "source": "system.current_date",
+      "extraction_status": "extracted"
+    },
+    "business_model_description": {
+      "value": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "confidence": "none",
+      "reason": "AlphaVantage returned None; needs SEC 10-K Item 1 extraction"
+    },
+    "sector": {
+      "value": "TECHNOLOGY",
+      "source": "alphavantage_overview.Sector",
+      "extraction_status": "extracted"
+    },
+    "industry": {
+      "value": "SEMICONDUCTORS",
+      "source": "alphavantage_overview.Industry",
+      "extraction_status": "extracted"
+    },
+    "market_cap": {
+      "value": "1746414000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "exchange": {
+      "value": "NASDAQ",
+      "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "key_competitors": {
+      "competitors": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "market_share": {
+      "market_share": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "gross_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "gross_margin": 34.02
+        },
+        {
+          "date": "2023-12-31",
+          "gross_margin": 39.1
+        },
+        {
+          "date": "2022-12-31",
+          "gross_margin": 31.49
+        },
+        {
+          "date": "2021-12-31",
+          "gross_margin": 45.02
+        },
+        {
+          "date": "2020-12-31",
+          "gross_margin": 31.35
+        }
+      ],
+      "source": "calculated.from_revenue_and_cogs_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_trend_direction": {
+      "value": 2.67,
+      "source": "calculated.gm_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    },
+    "operating_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "operating_margin": -156.87
+        },
+        {
+          "date": "2023-12-31",
+          "operating_margin": -148.68
+        },
+        {
+          "date": "2022-12-31",
+          "operating_margin": -325.85
+        },
+        {
+          "date": "2021-12-31",
+          "operating_margin": -288.62
+        },
+        {
+          "date": "2020-12-31",
+          "operating_margin": -158.69
+        }
+      ],
+      "source": "calculated.from_revenue_and_oi_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_trend_direction": {
+      "value": 1.82,
+      "source": "calculated.om_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    }
+  },
+  "ch2_management": {
+    "ceo_name": {
+      "value": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "confidence": "none",
+      "reason": "DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001821769&type=DEF%2014A"
+    },
+    "cfo_name": {
+      "value": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "confidence": "none",
+      "reason": "DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001821769&type=DEF%2014A"
+    },
+    "roic_current": {
+      "value": null,
+      "source": "calculated.net_income / invested_capital",
+      "extraction_status": "pending"
+    },
+    "roic_5y_avg": {
+      "value": null,
+      "source": "calculated.5y_average_roic",
+      "extraction_status": "pending"
+    },
+    "share_buyback_5y": {
+      "value": [
+        {
+          "date": "2023-12-31",
+          "value": 0
+        },
+        {
+          "date": "2022-12-31",
+          "value": 550000
+        },
+        {
+          "date": "2021-12-31",
+          "value": 0
+        }
+      ],
+      "source": "sec_xbrl.PaymentsForRepurchaseOfCommonStock",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_5y": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "capex_pct_revenue": 8.13,
+          "capex_amount": 6771000,
+          "revenue": 83302000
+        },
+        {
+          "date": "2023-12-31",
+          "capex_pct_revenue": 6.02,
+          "capex_amount": 4782000,
+          "revenue": 79456000
+        },
+        {
+          "date": "2022-12-31",
+          "capex_pct_revenue": 12.24,
+          "capex_amount": 4644000,
+          "revenue": 37943000
+        },
+        {
+          "date": "2021-12-31",
+          "capex_pct_revenue": 8.71,
+          "capex_amount": 2068000,
+          "revenue": 23736000
+        },
+        {
+          "date": "2020-12-31",
+          "capex_pct_revenue": 1.88,
+          "capex_amount": 223000,
+          "revenue": 11849000
+        }
+      ],
+      "source": "calculated.capex / revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_avg": {
+      "value": 7.4,
+      "source": "calculated.average_capex_pct_revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch3_financials": {
+    "market_cap": {
+      "value": "1746414000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_5y_series": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": 83302000
+        },
+        {
+          "date": "2023-12-31",
+          "value": 79456000
+        },
+        {
+          "date": "2022-12-31",
+          "value": 37943000
+        },
+        {
+          "date": "2021-12-31",
+          "value": 23736000
+        },
+        {
+          "date": "2020-12-31",
+          "value": 11849000
+        }
+      ],
+      "source": "sec_xbrl_companyfacts.us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_growth_5y_cagr": {
+      "value": 62.83,
+      "source": "calculated.from_revenue_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_current": {
+      "value": 26.78,
+      "source": "calculated.sec_xbrl_10K.(Revenue - CostOfRevenue)/Revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period_end_date": "2025-06-30",
+      "reason": "WARNING: GM 26.8% outside typical range (60.0-85.0%); likely XBRL tag mismatch. Will override with 10-Q if available.",
+      "validation_flag": "implausible"
+    },
+    "operating_margin_current": {
+      "value": -149.4,
+      "source": "alphavantage_overview.OperatingMarginTTM",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period": "TTM"
+    },
+    "net_margin_current": {
+      "value": -182.6,
+      "source": "alphavantage_overview.ProfitMargin",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period": "TTM"
+    },
+    "fcf_5y_series": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": -65594000
+        },
+        {
+          "date": "2023-12-31",
+          "value": -44880000
+        },
+        {
+          "date": "2022-12-31",
+          "value": -49141000
+        },
+        {
+          "date": "2021-12-31",
+          "value": -43768000
+        },
+        {
+          "date": "2020-12-31",
+          "value": -20848000
+        }
+      ],
+      "source": "calculated.operating_cf_minus_capex",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "debt_to_equity": {
+      "value": null,
+      "source": "calculated.total_debt / total_equity",
+      "unit": "ratio",
+      "extraction_status": "broken",
+      "reason": "Debt extraction fails for some companies (e.g., SOLV)"
+    },
+    "current_ratio": {
+      "value": 8.23,
+      "source": "calculated.AssetsCurrent / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "cash_and_equivalents": {
+      "value": 161189000,
+      "source": "sec_xbrl.CashAndCashEquivalentsAtCarryingValue",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-06-30"
+    },
+    "marketable_securities_current": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesCurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "marketable_securities_noncurrent": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesNoncurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "liquidity_total": {
+      "value": 161189000,
+      "source": "calculated.cash_plus_marketable_securities",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "notes": "Used in EV calculation for mega-caps"
+    },
+    "total_debt": {
+      "value": 0,
+      "source": "sec_xbrl_companyfacts.debt_tags_combined",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "reason": "Missing XBRL tags for recently spun-off companies",
+      "as_of_date": "2022-12-31",
+      "warning": "Stale debt data (33.1 months old); refresh from latest 10-Q/K recommended"
+    },
+    "cash_runway_months": {
+      "value": 29.5,
+      "source": "calculated.cash / abs(fcf_ttm)",
+      "unit": "months",
+      "extraction_status": "extracted",
+      "interpretation": "Months of runway at current burn rate ($65,594,000/year)",
+      "cash_balance": 161189000.0,
+      "annual_burn": 65594000
+    },
+    "pe_ratio": {
+      "value": null,
+      "source": "alphavantage_overview.PERatio",
+      "unit": "multiple",
+      "extraction_status": "pending"
+    },
+    "dcf_fair_value": {
+      "value": null,
+      "source": "calculated.dcf_model",
+      "unit": "USD_per_share",
+      "extraction_status": "not_applicable",
+      "reason": "DCF not meaningful with negative base FCF ($-65,594,000). Company must reach FCF breakeven before DCF valuation is appropriate."
+    },
+    "dcf_growth_rate_assumption": {
+      "value": null,
+      "source": "calculated.from_historical_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "dcf_discount_rate_assumption": {
+      "value": null,
+      "source": "calculated.wacc_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "enterprise_value": {
+      "value": 1585225000.0,
+      "source": "calculated.market_cap_plus_debt_minus_liquidity",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "roa": {
+      "value": -18.82,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "roe": {
+      "value": -22.23,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "quick_ratio": {
+      "value": 7.59,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "book_value_per_share": {
+      "value": 1.97,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "asset_turnover": {
+      "value": 0.07,
+      "source": "calculated.Revenue / AverageAssets",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "notes": "Uses average of beginning and ending period assets"
+    },
+    "working_capital": {
+      "value": 169436000,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "fcf_per_share": {
+      "value": -0.34,
+      "source": "calculated.fcf / shares_outstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "earnings_consistency_cv": {
+      "value": 129.32,
+      "source": "calculated.coefficient_of_variation_net_income",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Lower is better (more consistent)"
+    },
+    "dcf_assumptions": {
+      "growth_rate": null,
+      "discount_rate": null,
+      "terminal_growth": null,
+      "base_fcf": -65594000,
+      "shares_outstanding": 193462000,
+      "source": "n/a",
+      "extraction_status": "not_applicable",
+      "reason": "Negative base FCF"
+    },
+    "pb_ratio": {
+      "value": 4.16,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch4_market_sentiment": {
+    "current_price": {
+      "value": 8.195,
+      "source": "alphavantage_price_daily.latest_close",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_date": {
+      "value": "2025-10-02",
+      "source": "alphavantage_price_daily.latest_date",
+      "extraction_status": "extracted"
+    },
+    "analyst_target_price": {
+      "value": "6.74",
+      "source": "alphavantage_overview.AnalystTargetPrice",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "analyst_consensus_rating": {
+      "strong_buy": "1",
+      "buy": "2",
+      "hold": "4",
+      "sell": "1",
+      "strong_sell": "0",
+      "source": "alphavantage_overview.AnalystRating*",
+      "extraction_status": "extracted"
+    },
+    "short_interest_pct_float": {
+      "value": 28.11,
+      "source": "finra_or_nasdaq_short_interest",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "No reliable API integration"
+    },
+    "price_vs_50dma": {
+      "value": 21.95,
+      "source": "alphavantage_overview.50DayMovingAverage",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_50": 6.72,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "price_vs_200dma": {
+      "value": 82.64,
+      "source": "alphavantage_overview.200DayMovingAverage",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_200": 4.487,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
+    }
+  },
+  "ch5_ownership": {
+    "top_institutional_holders": {
+      "value": [],
+      "source": "sec_13f_filings",
+      "extraction_status": "not_implemented",
+      "reason": "No 13F integration built"
+    },
+    "insider_ownership_pct": {
+      "value": 22.654,
+      "source": "alphavantage_overview.PercentInsiders",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "institutional_ownership_pct": {
+      "value": 39.759,
+      "source": "alphavantage_overview.PercentInstitutions",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "insider_transactions_90d": {
+      "buys": null,
+      "sells": null,
+      "source": "sec_form4_insider",
+      "extraction_status": "partial",
+      "reason": "Counts only, no dollar amounts"
+    }
+  },
+  "ch6_risk_swot": {
+    "risks_from_10k": {
+      "value": [],
+      "source": "sec_10k.Item1A_RiskFactors",
+      "extraction_status": "pending"
+    },
+    "strengths": {
+      "value": [
+        "Consistent revenue growth (62.8% CAGR over 5 years) demonstrates market demand"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "weaknesses": {
+      "value": [
+        "Low return on equity (-22.2%) suggests inefficient capital utilization",
+        "Thin operating margins (-149.4%) limit profitability and flexibility"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "opportunities": {
+      "value": [
+        "Strong revenue momentum (62.8% CAGR) suggests market expansion opportunities"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "threats": {
+      "value": [
+        "Rapid growth (63% CAGR) creates execution and integration risks"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch7_valuation_conclusion": {
+    "dcf_value_range_low": {
+      "value": null,
+      "source": "calculated.dcf_pessimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "dcf_value_range_high": {
+      "value": null,
+      "source": "calculated.dcf_optimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "valuation_vs_price": {
+      "value": null,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": null,
+      "source": "calculated.dcf_scenarios",
+      "extraction_status": "not_applicable",
+      "reason": "Base DCF not computable due to negative FCF"
+    },
+    "bull_case_summary": {
+      "value": [
+        "Expanding margins (+2.7pp) demonstrate operating leverage",
+        "Healthy liquidity with current ratio of 8.23"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "bear_case_summary": {
+      "value": [
+        "Low ROE of -22.2% suggests capital inefficiency"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "neutral_outlook": {
+      "value": "Stock trading at $8.20. DCF valuation not applicable due to negative free cash flow. Valuation should be based on EV/Sales or EV/Gross Profit multiples relative to comparable companies. Monitor cash runway and path to FCF breakeven before applying DCF framework.",
+      "source": "synthesized.alternative_valuation_guidance",
+      "extraction_status": "extracted"
+    },
+    "recommendation": {
+      "value": "NO_RATING",
+      "source": "n/a",
+      "extraction_status": "not_applicable",
+      "reason": "DCF not computable; requires EV-based comparable valuation",
+      "interpretation": "Complete EV calculation and comp analysis before rating"
+    }
+  },
+  "provenance": {
+    "quality_gates": {
+      "passed": [
+        {
+          "gate": "SEC XBRL companyfacts retrieved",
+          "details": "CIK 0001821769 companyfacts available"
+        },
+        {
+          "gate": "EV Bridge COMPLETE",
+          "details": "Enterprise value: $1.59B"
+        }
+      ],
+      "failed": [],
+      "warnings": [
+        {
+          "gate": "Leadership incomplete",
+          "reason": "Could not extract CEO/CFO from DEF 14A",
+          "recommendation": "Verify names manually"
+        }
+      ]
+    }
+  }
+}
