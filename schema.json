@@ -91,6 +91,14 @@
       "pending_changes": null,
       "source": "gemini_search.regulatory_environment",
       "extraction_status": "pending"
+    },
+    "brand_value": {
+      "brand_value_billions": null,
+      "global_rank": null,
+      "source_firm": null,
+      "year": null,
+      "source": "gemini_search.brand_value",
+      "extraction_status": "pending"
     }
   },
 
@@ -376,6 +384,11 @@
       "source": "sec_form4_insider",
       "extraction_status": "partial",
       "reason": "Counts only, no dollar amounts"
+    },
+    "activist_presence": {
+      "activists": [],
+      "source": "gemini_search.activist_presence",
+      "extraction_status": "pending"
     }
   },
 

@@ -1751,6 +1751,212 @@ Beta: [X.XX]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_brand_value_with_search(company_name, market_cap):
+    """
+    Extract brand value ranking using Gemini + Google Search
+
+    Returns dict with: {brand_value_billions, global_rank, source_firm, year, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'brand_value_billions': None,
+            'global_rank': None,
+            'source_firm': None,
+            'year': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not company_name:
+        return {
+            'brand_value_billions': None,
+            'global_rank': None,
+            'source_firm': None,
+            'year': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No company name available'
+        }
+
+    log(f"Extracting brand value for {company_name}")
+
+    prompt = f"""What is {company_name}'s brand value ranking according to major brand valuation firms (Interbrand, BrandZ, Forbes)?
+
+Requirements:
+- Provide brand value in USD billions if available
+- Include global rank if available
+- Specify source (Interbrand/BrandZ/Forbes)
+- Include year of ranking
+- If not ranked or uncertain, return: UNKNOWN
+
+Format response as:
+Brand Value: $[X] billion USD
+Global Rank: [#N]
+Source: [Firm name]
+Year: [YYYY]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse brand value
+        brand_value = None
+        value_match = re.search(r'Brand Value[:\*\s]+\$?\s*([0-9.,]+)\s*billion', ai_response, re.IGNORECASE)
+        if value_match:
+            try:
+                brand_value = float(value_match.group(1).replace(',', ''))
+            except:
+                pass
+
+        # Parse global rank
+        global_rank = None
+        rank_match = re.search(r'Global Rank[:\*\s]+#?(\d+)', ai_response, re.IGNORECASE)
+        if rank_match:
+            try:
+                global_rank = int(rank_match.group(1))
+            except:
+                pass
+
+        # Parse source firm
+        source_firm = None
+        source_match = re.search(r'Source[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        if source_match:
+            source_firm = source_match.group(1).strip()
+
+        # Parse year
+        year = None
+        year_match = re.search(r'Year[:\*\s]+(\d{4})', ai_response, re.IGNORECASE)
+        if year_match:
+            try:
+                year = int(year_match.group(1))
+            except:
+                pass
+
+        if brand_value or global_rank:
+            log(f"✓ Extracted brand value: ${brand_value}B, Rank #{global_rank}")
+            return {
+                'brand_value_billions': brand_value,
+                'global_rank': global_rank,
+                'source_firm': source_firm,
+                'year': year,
+                'source': 'gemini_search.brand_value',
+                'extraction_status': 'extracted'
+            }
+
+    log(f"✗ No brand value found for {company_name}")
+    return {
+        'brand_value_billions': None,
+        'global_rank': None,
+        'source_firm': None,
+        'year': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Not ranked or unparseable response'
+    }
+
+def extract_activist_presence_with_search(ticker, company_name, market_cap):
+    """
+    Extract activist investor presence using Gemini + Google Search
+
+    Returns dict with: {activists: [{name, stake_pct, objectives, as_of_date}], extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'activists': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not company_name:
+        return {
+            'activists': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No company name available'
+        }
+
+    log(f"Extracting activist presence for {company_name}")
+
+    prompt = f"""Are there any known activist investors with significant positions in {company_name} (ticker: {ticker})?
+
+Requirements:
+- List activist investor names if present
+- Include stake percentage if disclosed
+- Mention stated objectives if known
+- If no known activists, return: No known activist positions
+
+Format response as:
+Activist: [Investor name]
+Stake: [X%]
+Objectives: [Stated goals]
+As of: [YYYY-MM-DD]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and 'No known activist positions' not in ai_response and ai_response != 'UNKNOWN':
+        # Parse activist info
+        activists = []
+
+        # Split by lines and look for Activist entries
+        lines = ai_response.strip().split('\n')
+        current_activist = None
+
+        for line in lines:
+            # Match activist name
+            activist_match = re.search(r'Activist[:\*\s]+(.+?)$', line, re.IGNORECASE)
+            if activist_match:
+                if current_activist:
+                    activists.append(current_activist)
+                current_activist = {
+                    'name': activist_match.group(1).strip(),
+                    'stake_pct': None,
+                    'objectives': None,
+                    'as_of_date': None
+                }
+            elif current_activist:
+                # Match stake
+                stake_match = re.search(r'Stake[:\*\s]+([0-9.]+)%?', line, re.IGNORECASE)
+                if stake_match:
+                    try:
+                        current_activist['stake_pct'] = float(stake_match.group(1))
+                    except:
+                        pass
+
+                # Match objectives
+                objectives_match = re.search(r'Objectives[:\*\s]+(.+?)$', line, re.IGNORECASE)
+                if objectives_match:
+                    current_activist['objectives'] = objectives_match.group(1).strip()
+
+                # Match date
+                date_match = re.search(r'As of[:\*\s]+(\d{4}-\d{2}-\d{2})', line, re.IGNORECASE)
+                if date_match:
+                    current_activist['as_of_date'] = date_match.group(1).strip()
+
+        # Add last activist if exists
+        if current_activist:
+            activists.append(current_activist)
+
+        if activists:
+            log(f"✓ Extracted {len(activists)} activist investor(s)")
+            return {
+                'activists': activists,
+                'source': 'gemini_search.activist_presence',
+                'extraction_status': 'extracted'
+            }
+
+    log(f"✗ No activist presence found for {company_name}")
+    return {
+        'activists': [],
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'No known activist positions or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -1980,6 +2186,11 @@ def extract_stock_data(ticker):
     if industry and company_name:
         regulatory_result = extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap_for_competitive)
         data['ch1_business']['regulatory_environment'] = regulatory_result
+
+    # Extract Brand Value
+    if company_name:
+        brand_result = extract_brand_value_with_search(company_name, market_cap_for_competitive)
+        data['ch1_business']['brand_value'] = brand_result
 
     # ========================================================================
     # CHAPTER 2: MANAGEMENT
@@ -3244,6 +3455,11 @@ def extract_stock_data(ticker):
 
         data['ch5_ownership']['institutional_ownership_pct']['value'] = float(av_overview.get('PercentInstitutions', 0))
         data['ch5_ownership']['institutional_ownership_pct']['extraction_status'] = 'extracted'
+
+    # Extract Activist Presence
+    if company_name:
+        activist_result = extract_activist_presence_with_search(ticker, company_name, market_cap_value)
+        data['ch5_ownership']['activist_presence'] = activist_result
 
     # ========================================================================
     # CHAPTER 6: RISK ASSESSMENT (SWOT ANALYSIS)
