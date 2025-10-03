@@ -1597,6 +1597,108 @@ Pending Changes: [Description or None]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_ma_activity_with_search(ticker, company_name, market_cap):
+    """
+    Extract recent M&A activity (acquisitions) using Gemini + Google Search
+
+    Returns dict with: {acquisitions: [{year, target, price, purpose}], extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'acquisitions': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not company_name:
+        return {
+            'acquisitions': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No company name available'
+        }
+
+    log(f"Extracting M&A activity for {company_name}")
+
+    prompt = f"""What are the most significant acquisitions made by {company_name} (ticker: {ticker}) in the past 3 years?
+
+Requirements:
+- List up to 3 most material acquisitions
+- Include target company name
+- Include acquisition price if disclosed (in millions or billions USD)
+- Include acquisition year
+- Brief strategic rationale if known
+- If no material acquisitions, return: No significant M&A activity
+
+Format response as:
+1. [Year] - Acquired [Company] for $[X] [million/billion] (or undisclosed)
+   Purpose: [Brief strategic rationale]
+2. [Year] - Acquired [Company] for $[X] [million/billion]
+   Purpose: [Brief rationale]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and 'No significant M&A activity' not in ai_response and ai_response != 'UNKNOWN':
+        # Parse acquisitions
+        acquisitions = []
+        lines = ai_response.strip().split('\n')
+
+        current_acquisition = None
+        for line in lines:
+            # Match patterns like: 1. 2024 - Acquired Company for $X million
+            acq_match = re.search(r'^\s*\d+\.\s*(\d{4})\s*[-–]\s*Acquired\s+([^f]+?)\s+for\s+\$?([0-9.,]+)\s*(million|billion|undisclosed)?', line, re.IGNORECASE)
+            if acq_match:
+                year = acq_match.group(1).strip()
+                target = acq_match.group(2).strip()
+                price_str = acq_match.group(3).strip()
+                unit = acq_match.group(4).strip().lower() if acq_match.group(4) else None
+
+                # Convert price to numeric
+                price = None
+                if unit and unit != 'undisclosed':
+                    try:
+                        price_val = float(price_str.replace(',', ''))
+                        if unit == 'billion':
+                            price = price_val * 1000  # Convert to millions
+                        else:
+                            price = price_val
+                    except:
+                        pass
+
+                current_acquisition = {
+                    'year': year,
+                    'target': target,
+                    'price_usd_millions': price,
+                    'purpose': None
+                }
+                acquisitions.append(current_acquisition)
+
+            # Match purpose line
+            elif current_acquisition:
+                purpose_match = re.search(r'Purpose[:\*\s]+(.+?)$', line, re.IGNORECASE)
+                if purpose_match:
+                    current_acquisition['purpose'] = purpose_match.group(1).strip()
+                    current_acquisition = None
+
+        if acquisitions:
+            log(f"✓ Extracted {len(acquisitions)} acquisitions")
+            return {
+                'acquisitions': acquisitions[:3],  # Limit to top 3
+                'source': 'gemini_search.ma_activity',
+                'extraction_status': 'extracted'
+            }
+
+    log(f"✗ No M&A activity found for {company_name}")
+    return {
+        'acquisitions': [],
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'No significant M&A activity or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -1896,6 +1998,11 @@ def extract_stock_data(ticker):
         data['ch2_management']['cfo_name']['reason'] = cfo_result['reason']
     if 'ai_as_of_date' in cfo_result:
         data['ch2_management']['cfo_name']['ai_as_of_date'] = cfo_result['ai_as_of_date']
+
+    # Extract M&A activity
+    if company_name:
+        ma_result = extract_ma_activity_with_search(ticker, company_name, market_cap_value)
+        data['ch2_management']['ma_activity'] = ma_result
 
     # ========================================================================
     # CHAPTER 3: FINANCIALS

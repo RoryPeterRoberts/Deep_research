@@ -123,6 +123,11 @@
       "value": null,
       "source": "calculated.5y_average_roic",
       "extraction_status": "pending"
+    },
+    "ma_activity": {
+      "acquisitions": [],
+      "source": "gemini_search.ma_activity",
+      "extraction_status": "pending"
     }
   },
 
