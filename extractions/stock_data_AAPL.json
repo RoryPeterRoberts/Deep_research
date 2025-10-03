@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-03 13:58:55",
+    "extraction_date": "2025-10-03 14:10:22",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -57,13 +57,13 @@
     "key_competitors": {
       "competitors": [
         {
-          "name": "Microsoft",
+          "name": "Microsoft Corporation",
           "ticker": "MSFT",
           "rank": 1
         },
         {
-          "name": "Amazon",
-          "ticker": "AMZN",
+          "name": "Lenovo Group Ltd.",
+          "ticker": "LNVGY",
           "rank": 2
         }
       ],
@@ -451,12 +451,12 @@
       "extraction_status": "extracted"
     },
     "forward_pe_ratio": {
-      "value": 34.6,
-      "num_analysts": null,
+      "value": 32.12,
+      "num_analysts": 31,
       "source": "gemini_search.forward_pe",
       "unit": "multiple",
       "extraction_status": "extracted",
-      "as_of_date": "2025-09-30"
+      "as_of_date": "2025-10-02/2025-09-30"
     },
     "dcf_fair_value": {
       "value": 141.45,
@@ -698,6 +698,36 @@
       "extraction_status": "extracted",
       "ma_200": 222.14,
       "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "eps_estimate_current_fy": {
+      "value": 7.38,
+      "num_analysts": null,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-03"
+    },
+    "eps_estimate_next_fy": {
+      "value": 7.88,
+      "num_analysts": null,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-03"
+    },
+    "52_week_high": {
+      "value": 260.1,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "52_week_low": {
+      "value": 169.21,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
     }
   },
   "ch5_ownership": {

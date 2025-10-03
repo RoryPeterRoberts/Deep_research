@@ -280,6 +280,36 @@
       "source": "alphavantage_overview.200DayMovingAverage",
       "unit": "USD",
       "extraction_status": "pending"
+    },
+    "eps_estimate_current_fy": {
+      "value": null,
+      "num_analysts": null,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "pending",
+      "as_of_date": null
+    },
+    "eps_estimate_next_fy": {
+      "value": null,
+      "num_analysts": null,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "pending",
+      "as_of_date": null
+    },
+    "52_week_high": {
+      "value": null,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "52_week_low": {
+      "value": null,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "pending"
     }
   },
 

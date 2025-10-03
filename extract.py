@@ -1080,6 +1080,154 @@ As of: [YYYY-MM-DD]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_eps_estimates_with_search(ticker, company_name, market_cap):
+    """
+    Extract EPS estimates for current and next fiscal year using Gemini + Google Search
+
+    Returns dict with: {current_fy_eps, next_fy_eps, num_analysts, source, extraction_status, as_of_date}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'current_fy': {'value': None, 'num_analysts': None, 'source': 'not_extracted', 'extraction_status': 'skipped'},
+            'next_fy': {'value': None, 'num_analysts': None, 'source': 'not_extracted', 'extraction_status': 'skipped'},
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting EPS estimates for {company_name}")
+
+    prompt = f"""What are the analyst consensus EPS estimates for {company_name} (ticker: {ticker}) for the current fiscal year and next fiscal year?
+
+Requirements:
+- Provide EPS estimate for current fiscal year (FY1)
+- Provide EPS estimate for next fiscal year (FY2)
+- Include number of analysts
+- Specify currency (USD)
+- If uncertain, return: UNKNOWN
+
+Format response as:
+Current FY EPS: $[X.XX]
+Next FY EPS: $[X.XX]
+Number of Analysts: [N]
+As of: [YYYY-MM-DD]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse EPS estimates - handle positive, negative, or zero values
+        current_fy_match = re.search(r'Current FY EPS[:\*\s]+\$?\s*(-?\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        next_fy_match = re.search(r'Next FY EPS[:\*\s]+\$?\s*(-?\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        analysts_match = re.search(r'Number of Analysts[:\*\s]+(\d+)', ai_response, re.IGNORECASE)
+        date_match = re.search(r'As of[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+
+        current_fy_eps = float(current_fy_match.group(1)) if current_fy_match else None
+        next_fy_eps = float(next_fy_match.group(1)) if next_fy_match else None
+        num_analysts = int(analysts_match.group(1)) if analysts_match else None
+        as_of_date = date_match.group(1).strip() if date_match else None
+
+        if current_fy_eps is not None or next_fy_eps is not None:
+            log(f"✓ Extracted EPS estimates: Current FY ${current_fy_eps}, Next FY ${next_fy_eps}")
+            return {
+                'current_fy': {
+                    'value': current_fy_eps,
+                    'num_analysts': num_analysts,
+                    'source': 'gemini_search.eps_estimates',
+                    'unit': 'USD_per_share',
+                    'extraction_status': 'extracted' if current_fy_eps is not None else 'failed',
+                    'as_of_date': as_of_date
+                },
+                'next_fy': {
+                    'value': next_fy_eps,
+                    'num_analysts': num_analysts,
+                    'source': 'gemini_search.eps_estimates',
+                    'unit': 'USD_per_share',
+                    'extraction_status': 'extracted' if next_fy_eps is not None else 'failed',
+                    'as_of_date': as_of_date
+                }
+            }
+
+    log(f"✗ Failed to extract EPS estimates for {ticker}")
+    return {
+        'current_fy': {'value': None, 'num_analysts': None, 'source': 'extraction_failed', 'extraction_status': 'failed'},
+        'next_fy': {'value': None, 'num_analysts': None, 'source': 'extraction_failed', 'extraction_status': 'failed'},
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
+def extract_52week_range_with_search(ticker, market_cap):
+    """
+    Extract 52-week high and low prices using Gemini + Google Search
+
+    Returns dict with: {high, high_date, low, low_date, source, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'high': None,
+            'low': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting 52-week range for {ticker}")
+
+    prompt = f"""What are the 52-week high and low stock prices for {ticker}?
+
+Requirements:
+- Provide 52-week high price in USD
+- Provide 52-week low price in USD
+- Include dates when high/low occurred if available
+- If uncertain, return: UNKNOWN
+
+Format response as:
+52-Week High: $[XXX.XX] (on YYYY-MM-DD)
+52-Week Low: $[XXX.XX] (on YYYY-MM-DD)
+As of: [YYYY-MM-DD]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse 52-week high/low - handle various formats
+        high_match = re.search(r'52-Week High[:\*\s]+\$?\s*(\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        low_match = re.search(r'52-Week Low[:\*\s]+\$?\s*(\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        high_date_match = re.search(r'High[:\*\s]+\$?\d+(?:\.\d+)?\s*\(on\s+(\d{4}-\d{2}-\d{2})\)', ai_response, re.IGNORECASE)
+        low_date_match = re.search(r'Low[:\*\s]+\$?\d+(?:\.\d+)?\s*\(on\s+(\d{4}-\d{2}-\d{2})\)', ai_response, re.IGNORECASE)
+
+        if high_match and low_match:
+            high_price = float(high_match.group(1))
+            low_price = float(low_match.group(1))
+            high_date = high_date_match.group(1) if high_date_match else None
+            low_date = low_date_match.group(1) if low_date_match else None
+
+            # Validate: High > Low
+            if high_price > low_price and low_price > 0:
+                log(f"✓ Extracted 52-week range: High ${high_price}, Low ${low_price}")
+                result = {
+                    'high': high_price,
+                    'low': low_price,
+                    'source': 'gemini_search.52week_range',
+                    'unit': 'USD',
+                    'extraction_status': 'extracted'
+                }
+                if high_date:
+                    result['high_date'] = high_date
+                if low_date:
+                    result['low_date'] = low_date
+                return result
+            else:
+                log(f"⚠️  Invalid 52-week range: High ${high_price}, Low ${low_price}")
+
+    log(f"✗ Failed to extract 52-week range for {ticker}")
+    return {
+        'high': None,
+        'low': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -2387,6 +2535,18 @@ def extract_stock_data(ticker):
     # CHAPTER 4: MARKET SENTIMENT
     # ========================================================================
 
+    # Get market cap and company name for Gemini extractions
+    market_cap_ch4 = None
+    if av_overview:
+        market_cap_str = av_overview.get('MarketCapitalization')
+        if market_cap_str and market_cap_str != 'None':
+            try:
+                market_cap_ch4 = float(market_cap_str)
+            except:
+                pass
+
+    company_name_ch4 = data['ch1_business']['company_name'].get('value')
+
     if price:
         data['ch4_market_sentiment']['current_price']['value'] = price
         data['ch4_market_sentiment']['current_price']['extraction_status'] = 'extracted'
@@ -2474,6 +2634,43 @@ def extract_stock_data(ticker):
     if short_interest is not None:
         data['ch4_market_sentiment']['short_interest_pct_float']['value'] = short_interest
         data['ch4_market_sentiment']['short_interest_pct_float']['extraction_status'] = 'extracted'
+
+    # Extract EPS estimates with Gemini search
+    if company_name_ch4 and market_cap_ch4:
+        eps_result = extract_eps_estimates_with_search(ticker, company_name_ch4, market_cap_ch4)
+
+        # Current FY EPS
+        current_fy = eps_result.get('current_fy', {})
+        data['ch4_market_sentiment']['eps_estimate_current_fy']['value'] = current_fy.get('value')
+        data['ch4_market_sentiment']['eps_estimate_current_fy']['num_analysts'] = current_fy.get('num_analysts')
+        data['ch4_market_sentiment']['eps_estimate_current_fy']['source'] = current_fy.get('source')
+        data['ch4_market_sentiment']['eps_estimate_current_fy']['extraction_status'] = current_fy.get('extraction_status')
+        if 'as_of_date' in current_fy:
+            data['ch4_market_sentiment']['eps_estimate_current_fy']['as_of_date'] = current_fy['as_of_date']
+
+        # Next FY EPS
+        next_fy = eps_result.get('next_fy', {})
+        data['ch4_market_sentiment']['eps_estimate_next_fy']['value'] = next_fy.get('value')
+        data['ch4_market_sentiment']['eps_estimate_next_fy']['num_analysts'] = next_fy.get('num_analysts')
+        data['ch4_market_sentiment']['eps_estimate_next_fy']['source'] = next_fy.get('source')
+        data['ch4_market_sentiment']['eps_estimate_next_fy']['extraction_status'] = next_fy.get('extraction_status')
+        if 'as_of_date' in next_fy:
+            data['ch4_market_sentiment']['eps_estimate_next_fy']['as_of_date'] = next_fy['as_of_date']
+
+    # Extract 52-week high/low with Gemini search
+    if market_cap_ch4:
+        range_result = extract_52week_range_with_search(ticker, market_cap_ch4)
+        data['ch4_market_sentiment']['52_week_high']['value'] = range_result.get('high')
+        data['ch4_market_sentiment']['52_week_high']['source'] = range_result.get('source')
+        data['ch4_market_sentiment']['52_week_high']['extraction_status'] = range_result.get('extraction_status')
+        if 'high_date' in range_result:
+            data['ch4_market_sentiment']['52_week_high']['date'] = range_result['high_date']
+
+        data['ch4_market_sentiment']['52_week_low']['value'] = range_result.get('low')
+        data['ch4_market_sentiment']['52_week_low']['source'] = range_result.get('source')
+        data['ch4_market_sentiment']['52_week_low']['extraction_status'] = range_result.get('extraction_status')
+        if 'low_date' in range_result:
+            data['ch4_market_sentiment']['52_week_low']['date'] = range_result['low_date']
 
     # ========================================================================
     # CHAPTER 5: OWNERSHIP
