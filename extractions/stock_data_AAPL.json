@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-03 14:10:22",
+    "extraction_date": "2025-10-03 14:15:21",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -57,14 +57,19 @@
     "key_competitors": {
       "competitors": [
         {
-          "name": "Microsoft Corporation",
+          "name": "Microsoft",
           "ticker": "MSFT",
           "rank": 1
         },
         {
-          "name": "Lenovo Group Ltd.",
-          "ticker": "LNVGY",
+          "name": "Amazon",
+          "ticker": "AMZN",
           "rank": 2
+        },
+        {
+          "name": "Lenovo Group",
+          "ticker": "LNVGY",
+          "rank": 3
         }
       ],
       "source": "gemini_search.competitors",
@@ -340,23 +345,24 @@
       "extraction_status": "extracted"
     },
     "gross_margin_current": {
-      "value": 46.49,
-      "source": "calculated.sec_10q.2025-06-28",
+      "value": 46.82,
+      "source": "calculated.sec_xbrl_10K.(Revenue - CostOfRevenue)/Revenue",
       "unit": "percentage",
       "extraction_status": "extracted",
       "period_end_date": "2025-06-28",
-      "reason": "Computed from latest 10-Q (as of 2025-06-28)"
+      "reason": "WARNING: GM 46.8% outside typical range (60.0-85.0%); likely XBRL tag mismatch. Will override with 10-Q if available.",
+      "validation_flag": "implausible"
     },
     "operating_margin_current": {
-      "value": 29.99,
-      "source": "calculated.sec_10q.2025-06-28",
+      "value": 30.0,
+      "source": "alphavantage_overview.OperatingMarginTTM",
       "unit": "percentage",
       "extraction_status": "extracted",
       "period": "TTM"
     },
     "net_margin_current": {
-      "value": 24.92,
-      "source": "calculated.sec_10q.2025-06-28",
+      "value": 24.3,
+      "source": "alphavantage_overview.ProfitMargin",
       "unit": "percentage",
       "extraction_status": "extracted",
       "period": "TTM"
@@ -451,12 +457,12 @@
       "extraction_status": "extracted"
     },
     "forward_pe_ratio": {
-      "value": 32.12,
-      "num_analysts": 31,
-      "source": "gemini_search.forward_pe",
+      "value": null,
+      "num_analysts": null,
+      "source": "extraction_failed",
       "unit": "multiple",
-      "extraction_status": "extracted",
-      "as_of_date": "2025-10-02/2025-09-30"
+      "extraction_status": "failed",
+      "as_of_date": null
     },
     "dcf_fair_value": {
       "value": 141.45,
@@ -700,34 +706,40 @@
       "interpretation": "Positive = price above MA, Negative = price below MA"
     },
     "eps_estimate_current_fy": {
-      "value": 7.38,
+      "value": null,
       "num_analysts": null,
-      "source": "gemini_search.eps_estimates",
+      "source": "extraction_failed",
       "unit": "USD_per_share",
-      "extraction_status": "extracted",
-      "as_of_date": "2025-10-03"
+      "extraction_status": "failed",
+      "as_of_date": null
     },
     "eps_estimate_next_fy": {
-      "value": 7.88,
+      "value": null,
       "num_analysts": null,
-      "source": "gemini_search.eps_estimates",
+      "source": "extraction_failed",
       "unit": "USD_per_share",
-      "extraction_status": "extracted",
-      "as_of_date": "2025-10-03"
+      "extraction_status": "failed",
+      "as_of_date": null
     },
     "52_week_high": {
-      "value": 260.1,
+      "value": null,
       "date": null,
-      "source": "gemini_search.52week_range",
+      "source": "extraction_failed",
       "unit": "USD",
-      "extraction_status": "extracted"
+      "extraction_status": "failed"
     },
     "52_week_low": {
-      "value": 169.21,
+      "value": null,
       "date": null,
-      "source": "gemini_search.52week_range",
+      "source": "extraction_failed",
       "unit": "USD",
-      "extraction_status": "extracted"
+      "extraction_status": "failed"
+    },
+    "recent_news_headlines": {
+      "value": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "lookback_period": "30_days"
     }
   },
   "ch5_ownership": {
@@ -767,7 +779,7 @@
       "value": [
         "Strong return on equity (128.4%) demonstrates efficient use of shareholder capital",
         "High return on invested capital (76.9%) indicates competitive advantages and pricing power",
-        "Premium gross margins (46.5%) reflect strong brand value and operational efficiency",
+        "Premium gross margins (46.8%) reflect strong brand value and operational efficiency",
         "Strong and growing free cash flow generation provides financial flexibility",
         "Excellent interest coverage (26.4x) indicates low financial risk",
         "Large market capitalization provides stability and access to capital markets"
@@ -842,7 +854,7 @@
       "value": [
         "Strong ROE of 128.4% indicates excellent capital efficiency",
         "High ROIC of 76.9% shows competitive moat and pricing power",
-        "Premium gross margin of 46.5% reflects strong brand/product differentiation",
+        "Premium gross margin of 46.8% reflects strong brand/product differentiation",
         "Expanding margins (+8.0pp) demonstrate operating leverage",
         "Strong FCF growth of 48.3% over 4 years"
       ],

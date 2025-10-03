@@ -310,6 +310,12 @@
       "source": "gemini_search.52week_range",
       "unit": "USD",
       "extraction_status": "pending"
+    },
+    "recent_news_headlines": {
+      "value": [],
+      "source": "gemini_search.recent_news",
+      "extraction_status": "pending",
+      "lookback_period": "30_days"
     }
   },
 

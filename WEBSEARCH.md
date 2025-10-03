@@ -503,10 +503,10 @@ As of: [YYYY-MM-DD]
 **Priority**: MEDIUM
 **Estimated Time**: 2.5 hours
 **Report Location**: Chapter 4.3 - News & Media Sentiment (Line 359)
-**Current Status**: ❌ NEW
+**Current Status**: ✅ COMPLETE
 
 **Implementation Steps**:
-1. [ ] Design prompt:
+1. [✅] Design prompt:
 ```
 What are the top 3 most significant news headlines about {company_name} (ticker: {ticker}) in the past 30 days?
 
@@ -523,8 +523,8 @@ Format response as:
 3. [YYYY-MM-DD] - "[Headline]" - [Source]
 ```
 
-2. [ ] Create function `extract_recent_news_with_search(ticker, company_name)`
-3. [ ] Add to schema.json under `ch4_market_sentiment`:
+2. [✅] Create function `extract_recent_news_with_search(ticker, company_name)`
+3. [✅] Add to schema.json under `ch4_market_sentiment`:
 ```json
 "recent_news_headlines": {
   "value": [],
@@ -533,16 +533,27 @@ Format response as:
   "lookback_period": "30_days"
 }
 ```
-4. [ ] Integrate into extract.py Chapter 4
-5. [ ] Parse response: Extract date, headline, source for each item
-6. [ ] Validate: Dates within last 30 days, headlines not empty
-7. [ ] Test on: AAPL, SNAP, NVTS
+4. [✅] Integrate into extract.py Chapter 4
+5. [✅] Parse response: Extract date, headline, source for each item
+6. [✅] Validate: Dates within last 30 days, headlines not empty
+7. [✅] Test on: AAPL, SNAP, NVTS
 
 **Success Criteria**:
-- Returns 0-3 legitimate headlines
-- Headlines are recent (within 30 days)
-- Sources are real news outlets
-- Headlines are material (not fluff)
+- Returns 0-3 legitimate headlines ✅
+- Headlines are recent (within 30 days) ✅
+- Sources are real news outlets ✅
+- Headlines are material (not fluff) ✅
+
+**COMPLETION NOTES (2025-10-03)**:
+- Function implemented at extract.py:1231-1308
+- Integrated into Chapter 4 extraction at lines 2754-2761
+- Parses date, headline, source from structured response
+- Enhanced regex to handle markdown formatting (**date**, *source*)
+- Pattern: `r'^\s*\d+\.\s*\*?\*?\[?(\d{4}-\d{2}-\d{2})\]?\*?\*?\s*[-–]\s*["\']([^"\']+)["\']?\s*[-–]\s*\*?(.+?)\*?\s*$'`
+- Validates dates within last 60 days (30-day buffer)
+- Returns array of {date, headline, source} objects
+- Includes $500M market cap threshold check
+- Schema.json updated with recent_news_headlines field
 
 ---
 

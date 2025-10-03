@@ -1228,6 +1228,86 @@ As of: [YYYY-MM-DD]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_recent_news_with_search(ticker, company_name, market_cap):
+    """
+    Extract recent news headlines (30 days) using Gemini + Google Search
+
+    Returns dict with: {headlines: [{date, headline, source}], source, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'headlines': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting recent news headlines for {company_name}")
+
+    prompt = f"""What are the top 3 most significant news headlines about {company_name} (ticker: {ticker}) in the past 30 days?
+
+Requirements:
+- List actual headlines, not summaries
+- Include publication date
+- Include source (news outlet)
+- Focus on material events (earnings, products, M&A, regulation)
+- If no significant news, return: No material news in past 30 days
+
+Format response as:
+1. [YYYY-MM-DD] - "[Headline]" - [Source]
+2. [YYYY-MM-DD] - "[Headline]" - [Source]
+3. [YYYY-MM-DD] - "[Headline]" - [Source]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and 'No material news' not in ai_response and ai_response != 'UNKNOWN':
+        # Parse news headlines
+        headlines = []
+        lines = ai_response.strip().split('\n')
+
+        for line in lines:
+            # Match patterns like: 1. **2025-10-03** - "Headline text" - *Source*
+            # Also handle: 1. [2025-10-03] - "Headline text" - Source
+            match = re.search(r'^\s*\d+\.\s*\*?\*?\[?(\d{4}-\d{2}-\d{2})\]?\*?\*?\s*[-–]\s*["\']([^"\']+)["\']?\s*[-–]\s*\*?(.+?)\*?\s*$', line)
+            if match:
+                date = match.group(1).strip()
+                headline = match.group(2).strip()
+                source = match.group(3).strip()
+
+                # Validate date is within last 60 days (give some buffer)
+                try:
+                    from datetime import datetime, timedelta
+                    news_date = datetime.strptime(date, '%Y-%m-%d')
+                    days_ago = (datetime.now() - news_date).days
+
+                    if days_ago <= 60 and len(headline) > 10:  # Reasonable headline length
+                        headlines.append({
+                            'date': date,
+                            'headline': headline,
+                            'source': source
+                        })
+                except:
+                    pass
+
+        if headlines:
+            log(f"✓ Extracted {len(headlines)} recent news headlines")
+            return {
+                'headlines': headlines[:3],  # Limit to top 3
+                'source': 'gemini_search.recent_news',
+                'extraction_status': 'extracted',
+                'lookback_period': '30_days'
+            }
+
+    log(f"✗ No recent news headlines found for {ticker}")
+    return {
+        'headlines': [],
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'No material news in past 30 days or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -2671,6 +2751,15 @@ def extract_stock_data(ticker):
         data['ch4_market_sentiment']['52_week_low']['extraction_status'] = range_result.get('extraction_status')
         if 'low_date' in range_result:
             data['ch4_market_sentiment']['52_week_low']['date'] = range_result['low_date']
+
+    # Extract recent news headlines with Gemini search
+    if company_name_ch4 and market_cap_ch4:
+        news_result = extract_recent_news_with_search(ticker, company_name_ch4, market_cap_ch4)
+        data['ch4_market_sentiment']['recent_news_headlines']['value'] = news_result.get('headlines', [])
+        data['ch4_market_sentiment']['recent_news_headlines']['source'] = news_result.get('source')
+        data['ch4_market_sentiment']['recent_news_headlines']['extraction_status'] = news_result.get('extraction_status')
+        if 'lookback_period' in news_result:
+            data['ch4_market_sentiment']['recent_news_headlines']['lookback_period'] = news_result['lookback_period']
 
     # ========================================================================
     # CHAPTER 5: OWNERSHIP
