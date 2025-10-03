@@ -323,6 +323,12 @@
       "extraction_status": "pending",
       "as_of_date": null
     },
+    "beta": {
+      "value": null,
+      "source": "gemini_search.beta",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
     "52_week_high": {
       "value": null,
       "date": null,

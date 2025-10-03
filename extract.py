@@ -1699,6 +1699,58 @@ Format response as:
         'reason': 'No significant M&A activity or unparseable response'
     }
 
+def extract_beta_with_search(ticker, market_cap):
+    """
+    Extract Beta (volatility measure) using Gemini + Google Search
+
+    Returns dict with: {beta, source, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'beta': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting Beta for {ticker}")
+
+    prompt = f"""What is the Beta coefficient for {ticker}?
+
+Requirements:
+- Provide the Beta value (typically 0.5 to 2.0 for most stocks)
+- Beta measures volatility relative to market (S&P 500)
+- If uncertain, return: UNKNOWN
+
+Format response as:
+Beta: [X.XX]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse Beta
+        beta_match = re.search(r'Beta[:\*\s]+(\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        if beta_match:
+            beta = float(beta_match.group(1))
+            # Validate Beta is reasonable (0.1 to 3.0)
+            if 0.1 <= beta <= 3.0:
+                log(f"✓ Extracted Beta: {beta}")
+                return {
+                    'beta': beta,
+                    'source': 'gemini_search.beta',
+                    'extraction_status': 'extracted'
+                }
+
+    log(f"✗ Failed to extract Beta for {ticker}")
+    return {
+        'beta': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -3165,6 +3217,13 @@ def extract_stock_data(ticker):
         data['ch4_market_sentiment']['52_week_low']['extraction_status'] = range_result.get('extraction_status')
         if 'low_date' in range_result:
             data['ch4_market_sentiment']['52_week_low']['date'] = range_result['low_date']
+
+    # Extract Beta with Gemini search
+    if market_cap_ch4:
+        beta_result = extract_beta_with_search(ticker, market_cap_ch4)
+        data['ch4_market_sentiment']['beta']['value'] = beta_result.get('beta')
+        data['ch4_market_sentiment']['beta']['source'] = beta_result.get('source')
+        data['ch4_market_sentiment']['beta']['extraction_status'] = beta_result.get('extraction_status')
 
     # Extract recent news headlines with Gemini search
     if company_name_ch4 and market_cap_ch4:
