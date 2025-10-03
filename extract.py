@@ -861,6 +861,225 @@ As of: [YYYY-MM-DD or Year]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_tam_with_search(industry, market_cap):
+    """
+    Extract Total Addressable Market (TAM) using Gemini + Google Search
+
+    Returns dict with: {tam, geography, cagr, source, extraction_status, as_of_year}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping TAM extraction")
+        return {
+            'tam': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting TAM for {industry} industry using Gemini search")
+
+    prompt = f"""What is the total addressable market (TAM) size for the {industry} industry?
+
+Requirements:
+- Provide market size in USD billions
+- Specify geographic scope (US, Global)
+- Include year of estimate
+- Include projected CAGR if available
+- If no reliable data, return: UNKNOWN
+
+Format response as:
+TAM: $[X] billion USD
+Geography: [US/Global]
+Year: [YYYY]
+CAGR: [X%] (optional)
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse TAM value - handle "$X billion", "$X.X billion", "X billion USD"
+        tam_match = re.search(r'TAM[:\*\s]+\$?\s*(\d+(?:\.\d+)?)\s*billion', ai_response, re.IGNORECASE)
+        geography_match = re.search(r'Geography[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        year_match = re.search(r'Year[:\*\s]+(\d{4})', ai_response, re.IGNORECASE)
+        cagr_match = re.search(r'CAGR[:\*\s]+(\d+(?:\.\d+)?)\s*%', ai_response, re.IGNORECASE)
+
+        if tam_match:
+            tam_value = float(tam_match.group(1))
+            geography = geography_match.group(1).strip() if geography_match else 'Unknown'
+            year = int(year_match.group(1)) if year_match else None
+            cagr = float(cagr_match.group(1)) if cagr_match else None
+
+            # Validate TAM
+            if tam_value > 0:
+                log(f"✓ Extracted TAM: ${tam_value}B ({geography}, {year})")
+                result = {
+                    'tam': tam_value,
+                    'geography': geography,
+                    'source': 'gemini_search.tam',
+                    'unit': 'USD_billions',
+                    'extraction_status': 'extracted',
+                    'as_of_year': year
+                }
+                if cagr:
+                    result['cagr'] = cagr
+                return result
+            else:
+                log(f"⚠️  Invalid TAM: ${tam_value}B")
+
+    log(f"✗ Failed to extract TAM for {industry}")
+    return {
+        'tam': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
+def extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap):
+    """
+    Extract CEO tenure and start date using Gemini + Google Search
+
+    Returns dict with: {start_date, tenure_years, source, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'start_date': None,
+            'tenure_years': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not ceo_name:
+        return {
+            'start_date': None,
+            'tenure_years': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No CEO name available'
+        }
+
+    log(f"Extracting CEO tenure for {ceo_name} at {company_name}")
+
+    prompt = f"""When did {ceo_name} become CEO of {company_name} (ticker: {ticker})?
+
+Requirements:
+- Provide exact start date if available (YYYY-MM-DD)
+- If only year available, provide year
+- If uncertain, return: UNKNOWN
+
+Format response as:
+Start Date: [YYYY-MM-DD or YYYY]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse start date - handle YYYY-MM-DD or just YYYY
+        date_match = re.search(r'Start Date[:\*\s]+(\d{4}(?:-\d{2}-\d{2})?)', ai_response, re.IGNORECASE)
+
+        if date_match:
+            start_date_str = date_match.group(1).strip()
+
+            # Calculate tenure
+            try:
+                if len(start_date_str) == 4:  # Just year
+                    start_date = datetime(int(start_date_str), 1, 1)
+                else:  # Full date
+                    start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
+
+                tenure_years = (datetime.now() - start_date).days / 365.25
+
+                if tenure_years >= 0:
+                    log(f"✓ Extracted CEO tenure: {tenure_years:.1f} years (since {start_date_str})")
+                    return {
+                        'start_date': start_date_str,
+                        'tenure_years': round(tenure_years, 1),
+                        'source': 'gemini_search.ceo_tenure',
+                        'extraction_status': 'extracted'
+                    }
+            except Exception as e:
+                log(f"Error calculating tenure: {e}")
+
+    log(f"✗ Failed to extract CEO tenure for {ceo_name}")
+    return {
+        'start_date': None,
+        'tenure_years': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
+def extract_forward_pe_with_search(ticker, company_name, market_cap):
+    """
+    Extract forward P/E ratio using Gemini + Google Search
+
+    Returns dict with: {forward_pe, num_analysts, source, extraction_status, as_of_date}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'forward_pe': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    log(f"Extracting forward P/E for {company_name}")
+
+    prompt = f"""What is the analyst consensus forward P/E ratio for {company_name} (ticker: {ticker})?
+
+Requirements:
+- Provide forward 12-month P/E estimate
+- Include number of analysts if available
+- Specify estimate date
+- If uncertain or no coverage, return: UNKNOWN
+
+Format response as:
+Forward P/E: [X.XX]
+Number of Analysts: [N]
+As of: [YYYY-MM-DD]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse forward P/E
+        pe_match = re.search(r'Forward P/E[:\*\s]+(\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        analysts_match = re.search(r'Number of Analysts[:\*\s]+(\d+)', ai_response, re.IGNORECASE)
+        date_match = re.search(r'As of[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+
+        if pe_match:
+            forward_pe = float(pe_match.group(1))
+            num_analysts = int(analysts_match.group(1)) if analysts_match else None
+            as_of_date = date_match.group(1).strip() if date_match else None
+
+            # Validate P/E (reasonable range: 1-200)
+            if 1 <= forward_pe <= 200:
+                log(f"✓ Extracted forward P/E: {forward_pe}" + (f" ({num_analysts} analysts)" if num_analysts else ""))
+                result = {
+                    'forward_pe': forward_pe,
+                    'source': 'gemini_search.forward_pe',
+                    'unit': 'multiple',
+                    'extraction_status': 'extracted'
+                }
+                if num_analysts:
+                    result['num_analysts'] = num_analysts
+                if as_of_date:
+                    result['as_of_date'] = as_of_date
+                return result
+            else:
+                log(f"⚠️  Invalid forward P/E: {forward_pe}")
+
+    log(f"✗ Failed to extract forward P/E for {ticker}")
+    return {
+        'forward_pe': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -1076,6 +1295,11 @@ def extract_stock_data(ticker):
         market_share_result = extract_market_share_with_search(ticker, company_name, industry, market_cap_for_competitive)
         data['ch1_business']['market_share'] = market_share_result
 
+    # Extract TAM (Total Addressable Market)
+    if industry:
+        tam_result = extract_tam_with_search(industry, market_cap_for_competitive)
+        data['ch1_business']['total_addressable_market'] = tam_result
+
     # ========================================================================
     # CHAPTER 2: MANAGEMENT
     # ========================================================================
@@ -1111,6 +1335,13 @@ def extract_stock_data(ticker):
         data['ch2_management']['ceo_name']['reason'] = ceo_result['reason']
     if 'ai_as_of_date' in ceo_result:
         data['ch2_management']['ceo_name']['ai_as_of_date'] = ceo_result['ai_as_of_date']
+
+    # Extract CEO tenure
+    if ceo_name:
+        tenure_result = extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap_value)
+        data['ch2_management']['ceo_name']['tenure_start_date'] = tenure_result.get('start_date')
+        data['ch2_management']['ceo_name']['tenure_years'] = tenure_result.get('tenure_years')
+        data['ch2_management']['ceo_name']['tenure_source'] = tenure_result.get('source')
 
     # Extract CFO with 3-tier fallback
     cfo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, role='CFO')
@@ -1161,6 +1392,16 @@ def extract_stock_data(ticker):
             data['ch3_financials']['pe_ratio']['value'] = float(pe_ratio)
             data['ch3_financials']['pe_ratio']['extraction_status'] = 'extracted'
             data['ch3_financials']['pe_ratio']['source'] = 'alphavantage_overview.PERatio'
+
+    # Extract forward P/E with Gemini search
+    if company_name and market_cap_value:
+        forward_pe_result = extract_forward_pe_with_search(ticker, company_name, market_cap_value)
+        data['ch3_financials']['forward_pe_ratio']['value'] = forward_pe_result.get('forward_pe')
+        data['ch3_financials']['forward_pe_ratio']['num_analysts'] = forward_pe_result.get('num_analysts')
+        data['ch3_financials']['forward_pe_ratio']['source'] = forward_pe_result.get('source')
+        data['ch3_financials']['forward_pe_ratio']['extraction_status'] = forward_pe_result.get('extraction_status')
+        if 'as_of_date' in forward_pe_result:
+            data['ch3_financials']['forward_pe_ratio']['as_of_date'] = forward_pe_result['as_of_date']
 
     # Extract from XBRL
     if sec_facts:

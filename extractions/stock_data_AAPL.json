@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-03 13:47:27",
+    "extraction_date": "2025-10-03 13:58:55",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -57,24 +57,14 @@
     "key_competitors": {
       "competitors": [
         {
-          "name": "Samsung Electronics",
-          "ticker": "SMSN",
-          "rank": 1
-        },
-        {
           "name": "Microsoft",
           "ticker": "MSFT",
-          "rank": 2
+          "rank": 1
         },
         {
           "name": "Amazon",
           "ticker": "AMZN",
-          "rank": 3
-        },
-        {
-          "name": "Lenovo Group",
-          "ticker": "LNVGY",
-          "rank": 4
+          "rank": 2
         }
       ],
       "source": "gemini_search.competitors",
@@ -88,6 +78,15 @@
       "unit": "percentage",
       "extraction_status": "extracted",
       "as_of_date": "2023"
+    },
+    "total_addressable_market": {
+      "tam": 949.7,
+      "geography": "Global",
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "extracted",
+      "as_of_year": 2024,
+      "cagr": 2.8
     },
     "brand_strength_analysis": {
       "value": {
@@ -175,6 +174,9 @@
       "value": "Timothy Donald Cook",
       "source": "gemini_ai.fallback",
       "extraction_status": "extracted",
+      "tenure_start_date": "2011-08-24",
+      "tenure_years": 14.1,
+      "tenure_source": "gemini_search.ceo_tenure",
       "confidence": "medium",
       "warning": "\u26a0\ufe0f AI-sourced CEO name; verify from SEC DEF 14A",
       "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=DEF%2014A",
@@ -187,7 +189,7 @@
       "confidence": "medium",
       "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A",
       "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=DEF%2014A",
-      "ai_as_of_date": "2025-01-01"
+      "ai_as_of_date": "2025-10-03"
     },
     "roic_current": {
       "value": 76.88,
@@ -447,6 +449,14 @@
       "source": "alphavantage_overview.PERatio",
       "unit": "multiple",
       "extraction_status": "extracted"
+    },
+    "forward_pe_ratio": {
+      "value": 34.6,
+      "num_analysts": null,
+      "source": "gemini_search.forward_pe",
+      "unit": "multiple",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-09-30"
     },
     "dcf_fair_value": {
       "value": 141.45,

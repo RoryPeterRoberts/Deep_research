@@ -67,6 +67,15 @@
       "unit": "percentage",
       "extraction_status": "pending",
       "as_of_date": null
+    },
+    "total_addressable_market": {
+      "value": null,
+      "geography": null,
+      "cagr": null,
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "pending",
+      "as_of_year": null
     }
   },
 
@@ -74,7 +83,10 @@
     "ceo_name": {
       "value": null,
       "source": "sec_def14a.leadership_table",
-      "extraction_status": "pending"
+      "extraction_status": "pending",
+      "tenure_start_date": null,
+      "tenure_years": null,
+      "tenure_source": null
     },
     "cfo_name": {
       "value": null,
@@ -193,6 +205,14 @@
       "source": "alphavantage_overview.PERatio",
       "unit": "multiple",
       "extraction_status": "pending"
+    },
+    "forward_pe_ratio": {
+      "value": null,
+      "num_analysts": null,
+      "source": "gemini_search.forward_pe",
+      "unit": "multiple",
+      "extraction_status": "pending",
+      "as_of_date": null
     },
     "dcf_fair_value": {
       "value": null,
