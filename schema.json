@@ -76,6 +76,14 @@
       "unit": "USD_billions",
       "extraction_status": "pending",
       "as_of_year": null
+    },
+    "industry_growth_rate": {
+      "cagr": null,
+      "period": null,
+      "geography": null,
+      "source_firm": null,
+      "source": "gemini_search.industry_growth",
+      "extraction_status": "pending"
     }
   },
 
@@ -86,7 +94,13 @@
       "extraction_status": "pending",
       "tenure_start_date": null,
       "tenure_years": null,
-      "tenure_source": null
+      "tenure_source": null,
+      "background": {
+        "education": null,
+        "previous_roles": [],
+        "notable_achievements": null,
+        "source": "gemini_search.ceo_background"
+      }
     },
     "cfo_name": {
       "value": null,

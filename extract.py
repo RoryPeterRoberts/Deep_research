@@ -1011,6 +1011,101 @@ Start Date: [YYYY-MM-DD or YYYY]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
+def extract_ceo_background_with_search(ceo_name, company_name, market_cap):
+    """
+    Extract CEO background and career history using Gemini + Google Search
+
+    Returns dict with: {education, previous_roles, notable_achievements, source, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'education': None,
+            'previous_roles': [],
+            'notable_achievements': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not ceo_name:
+        return {
+            'education': None,
+            'previous_roles': [],
+            'notable_achievements': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No CEO name available'
+        }
+
+    log(f"Extracting CEO background for {ceo_name}")
+
+    prompt = f"""What is {ceo_name}'s professional background before becoming CEO of {company_name}?
+
+Requirements:
+- List previous roles (company + title) in reverse chronological order
+- Include educational background (university + degree)
+- Highlight notable achievements or experience
+- Keep to 3-5 most relevant positions
+- If uncertain, return: UNKNOWN
+
+Format response as:
+Education: [Degree] from [University]
+Previous Roles:
+- [Year-Year]: [Title] at [Company]
+- [Year-Year]: [Title] at [Company]
+Notable: [Key achievement or expertise]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse education
+        education = None
+        education_match = re.search(r'Education[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        if education_match:
+            education = education_match.group(1).strip()
+
+        # Parse previous roles
+        previous_roles = []
+        # Find the "Previous Roles:" section
+        roles_section = re.search(r'Previous Roles[:\*\s]*\n(.*?)(?:\n\n|Notable:|$)', ai_response, re.IGNORECASE | re.DOTALL)
+        if roles_section:
+            roles_text = roles_section.group(1)
+            # Match patterns like: - 2010-2015: Title at Company
+            role_lines = re.findall(r'[-•]\s*(\d{4}(?:-\d{4})?)[:\s]*(.+?)(?:\n|$)', roles_text)
+            for years, role_desc in role_lines:
+                previous_roles.append({
+                    'period': years.strip(),
+                    'role': role_desc.strip()
+                })
+
+        # Parse notable achievements
+        notable = None
+        notable_match = re.search(r'Notable[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        if notable_match:
+            notable = notable_match.group(1).strip()
+
+        if education or previous_roles or notable:
+            log(f"✓ Extracted CEO background for {ceo_name}")
+            return {
+                'education': education,
+                'previous_roles': previous_roles[:5],  # Limit to 5
+                'notable_achievements': notable,
+                'source': 'gemini_search.ceo_background',
+                'extraction_status': 'extracted'
+            }
+
+    log(f"✗ Failed to extract CEO background for {ceo_name}")
+    return {
+        'education': None,
+        'previous_roles': [],
+        'notable_achievements': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
 def extract_forward_pe_with_search(ticker, company_name, market_cap):
     """
     Extract forward P/E ratio using Gemini + Google Search
@@ -1308,6 +1403,103 @@ Format response as:
         'reason': 'No material news in past 30 days or unparseable response'
     }
 
+def extract_industry_growth_rate_with_search(industry, market_cap):
+    """
+    Extract industry growth rate (CAGR) using Gemini + Google Search
+
+    Returns dict with: {cagr, period, geography, source_firm, extraction_status}
+    """
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'cagr': None,
+            'period': None,
+            'geography': None,
+            'source_firm': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not industry:
+        return {
+            'cagr': None,
+            'period': None,
+            'geography': None,
+            'source_firm': None,
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No industry available'
+        }
+
+    log(f"Extracting industry growth rate for {industry}")
+
+    prompt = f"""What is the projected annual growth rate (CAGR) for the {industry} industry over the next 5 years?
+
+Requirements:
+- Provide CAGR percentage
+- Specify time period (e.g., 2024-2029)
+- Include geographic scope (US or Global)
+- Cite source if mentioned (e.g., Gartner, IDC, MarketResearch)
+- If uncertain, return: UNKNOWN
+
+Format response as:
+Industry CAGR: [X.X%]
+Period: [YYYY-YYYY]
+Geography: [US/Global]
+Source: [Analyst firm if available]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse CAGR
+        cagr = None
+        cagr_match = re.search(r'Industry CAGR[:\*\s]+(?:Approximately\s+|About\s+|~)?(\d+(?:\.\d+)?)\s*%', ai_response, re.IGNORECASE)
+        if cagr_match:
+            cagr = float(cagr_match.group(1))
+
+        # Parse period
+        period = None
+        period_match = re.search(r'Period[:\*\s]+(\d{4})[\s\-–to]+(\d{4})', ai_response, re.IGNORECASE)
+        if period_match:
+            period = f"{period_match.group(1)}-{period_match.group(2)}"
+
+        # Parse geography
+        geography = None
+        geography_match = re.search(r'Geography[:\*\s]+(US|Global|North America|Worldwide)', ai_response, re.IGNORECASE)
+        if geography_match:
+            geography = geography_match.group(1)
+
+        # Parse source firm
+        source_firm = None
+        source_match = re.search(r'Source[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        if source_match:
+            source_firm = source_match.group(1).strip()
+
+        # Validate CAGR is reasonable (between -20% and 100%)
+        if cagr is not None and -20 <= cagr <= 100:
+            log(f"✓ Extracted industry growth rate: {cagr}% CAGR")
+            return {
+                'cagr': cagr,
+                'period': period,
+                'geography': geography,
+                'source_firm': source_firm,
+                'source': 'gemini_search.industry_growth',
+                'extraction_status': 'extracted'
+            }
+
+    log(f"✗ Failed to extract industry growth rate for {industry}")
+    return {
+        'cagr': None,
+        'period': None,
+        'geography': None,
+        'source_firm': None,
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Gemini search returned UNKNOWN or unparseable response'
+    }
+
 # ============================================================================
 # FINVIZ SHORT INTEREST
 # ============================================================================
@@ -1528,6 +1720,11 @@ def extract_stock_data(ticker):
         tam_result = extract_tam_with_search(industry, market_cap_for_competitive)
         data['ch1_business']['total_addressable_market'] = tam_result
 
+    # Extract Industry Growth Rate
+    if industry:
+        growth_result = extract_industry_growth_rate_with_search(industry, market_cap_for_competitive)
+        data['ch1_business']['industry_growth_rate'] = growth_result
+
     # ========================================================================
     # CHAPTER 2: MANAGEMENT
     # ========================================================================
@@ -1570,6 +1767,14 @@ def extract_stock_data(ticker):
         data['ch2_management']['ceo_name']['tenure_start_date'] = tenure_result.get('start_date')
         data['ch2_management']['ceo_name']['tenure_years'] = tenure_result.get('tenure_years')
         data['ch2_management']['ceo_name']['tenure_source'] = tenure_result.get('source')
+
+    # Extract CEO background
+    if ceo_name:
+        background_result = extract_ceo_background_with_search(ceo_name, company_name, market_cap_value)
+        data['ch2_management']['ceo_name']['background']['education'] = background_result.get('education')
+        data['ch2_management']['ceo_name']['background']['previous_roles'] = background_result.get('previous_roles', [])
+        data['ch2_management']['ceo_name']['background']['notable_achievements'] = background_result.get('notable_achievements')
+        data['ch2_management']['ceo_name']['background']['source'] = background_result.get('source')
 
     # Extract CFO with 3-tier fallback
     cfo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, role='CFO')
