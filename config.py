@@ -33,3 +33,6 @@ TECH_GM_MAX = 85.0
 GEMINI_MODEL = 'models/gemini-2.0-flash-exp'
 GEMINI_MAX_OUTPUT_TOKENS = 8192  # Account for thinking mode tokens
 GEMINI_TEMPERATURE = 0.1
+
+# Development mode (enables response caching)
+DEV_MODE = True

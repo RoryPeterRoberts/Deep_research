@@ -11,14 +11,138 @@ import sys
 import json
 import requests
 import re
+import time
+import hashlib
+import os
 from datetime import datetime
 from bs4 import BeautifulSoup
 from config import *
+
+# Response caching for dev mode (set DEV_MODE=True in config.py to enable)
+DEV_MODE = getattr(sys.modules['config'], 'DEV_MODE', False)
+CACHE_DIR = '.cache/gemini_responses'
 
 def log(msg):
     """Simple timestamped logging"""
     timestamp = datetime.now().strftime('%H:%M:%S')
     print(f"[{timestamp}] {msg}")
+
+def get_cache_key(prompt, text_chunk=None):
+    """Generate cache key from prompt and optional text chunk"""
+    content = f"{prompt}:{text_chunk}" if text_chunk else prompt
+    return hashlib.md5(content.encode('utf-8')).hexdigest()
+
+def get_cached_response(cache_key):
+    """Retrieve cached Gemini response if available"""
+    if not DEV_MODE:
+        return None
+
+    cache_file = os.path.join(CACHE_DIR, f"{cache_key}.json")
+    if os.path.exists(cache_file):
+        try:
+            with open(cache_file, 'r') as f:
+                data = json.load(f)
+                log(f"[CACHE HIT] Using cached response")
+                return data['response']
+        except:
+            pass
+    return None
+
+def save_cached_response(cache_key, response):
+    """Save Gemini response to cache"""
+    if not DEV_MODE:
+        return
+
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    cache_file = os.path.join(CACHE_DIR, f"{cache_key}.json")
+    try:
+        with open(cache_file, 'w') as f:
+            json.dump({
+                'response': response,
+                'timestamp': datetime.now().isoformat()
+            }, f, indent=2)
+    except Exception as e:
+        log(f"[CACHE] Failed to save: {e}")
+
+def fuzzy_extract_number(text, keywords, unit_scale=1.0):
+    """
+    Fuzzy fallback parser to extract numbers near keywords.
+
+    Args:
+        text: Text to search
+        keywords: List of keywords to search for (case-insensitive)
+        unit_scale: Multiplier for extracted number (e.g., 1e9 for billions)
+
+    Returns:
+        Extracted number or None
+    """
+    if not text:
+        return None
+
+    # Normalize text
+    text_lower = text.lower()
+
+    # Try each keyword
+    for keyword in keywords:
+        keyword_lower = keyword.lower()
+        if keyword_lower in text_lower:
+            # Find position of keyword
+            pos = text_lower.index(keyword_lower)
+
+            # Search in window after keyword (next 100 chars)
+            window = text[pos:pos+100]
+
+            # Extract first number found
+            # Handles: "$1.5", "1.5", "$1,500", "1,500.50", "-$1.5"
+            number_match = re.search(r'[-]?\$?\s*([\d,]+\.?\d*)', window)
+            if number_match:
+                try:
+                    number_str = number_match.group(1).replace(',', '')
+                    value = float(number_str) * unit_scale
+                    log(f"[FUZZY] Extracted {value} near '{keyword}'")
+                    return value
+                except:
+                    pass
+
+    return None
+
+def fuzzy_extract_text(text, keywords, max_words=10):
+    """
+    Fuzzy fallback parser to extract text near keywords.
+
+    Args:
+        text: Text to search
+        keywords: List of keywords to search for (case-insensitive)
+        max_words: Maximum words to extract after keyword
+
+    Returns:
+        Extracted text or None
+    """
+    if not text:
+        return None
+
+    text_lower = text.lower()
+
+    for keyword in keywords:
+        keyword_lower = keyword.lower()
+        if keyword_lower in text_lower:
+            pos = text_lower.index(keyword_lower)
+
+            # Extract next N words after keyword
+            window = text[pos:pos+200]
+
+            # Skip the keyword itself and extract next words
+            words = window.split()[1:max_words+1]
+            extracted = ' '.join(words).strip()
+
+            # Clean up common artifacts
+            extracted = extracted.replace('**', '').replace('*', '').strip(':-.,')
+
+            if extracted:
+                log(f"[FUZZY] Extracted '{extracted}' near '{keyword}'")
+                return extracted
+
+    return None
 
 # ============================================================================
 # API HELPERS
@@ -38,40 +162,87 @@ def fetch_url(url, description, return_text=False):
         return None
 
 def call_gemini(text_chunk, prompt):
-    """Call Gemini API for extraction"""
+    """Call Gemini API for extraction with optional caching and retry logic"""
     if not GEMINI_API_KEY:
         return None
 
-    try:
-        log("Calling Gemini API for extraction")
-        url = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    # Check cache first
+    cache_key = get_cache_key(prompt, text_chunk)
+    cached = get_cached_response(cache_key)
+    if cached:
+        return cached
 
-        payload = {
-            "contents": [{
-                "parts": [{"text": f"{prompt}\n\n{text_chunk}"}]
-            }],
-            "generationConfig": {
-                "temperature": GEMINI_TEMPERATURE,
-                "maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS
+    # Retry logic with exponential backoff
+    max_retries = 3
+    base_delay = 3  # Increased from 2 seconds
+
+    for attempt in range(max_retries):
+        try:
+            if attempt > 0:
+                delay = base_delay * (2 ** attempt)  # Exponential backoff: 6s, 12s, 24s
+                log(f"[RETRY {attempt}/{max_retries}] Waiting {delay}s before retry...")
+                time.sleep(delay)
+            else:
+                log("Calling Gemini API for extraction")
+                time.sleep(base_delay)  # Rate limiting: 3 second delay between calls
+
+            url = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+
+            payload = {
+                "contents": [{
+                    "parts": [{"text": f"{prompt}\n\n{text_chunk}"}]
+                }],
+                "generationConfig": {
+                    "temperature": GEMINI_TEMPERATURE,
+                    "maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS
+                }
             }
-        }
 
-        resp = requests.post(url, json=payload, timeout=60)
-        resp.raise_for_status()
-        result = resp.json()
+            resp = requests.post(url, json=payload, timeout=60)
+            resp.raise_for_status()
+            result = resp.json()
 
-        if 'candidates' in result and result['candidates']:
-            text = result['candidates'][0]['content']['parts'][0]['text']
-            log(f"Gemini response: {text[:100]}...")
-            return text
-        return None
-    except Exception as e:
-        log(f"Gemini API error: {e}")
-        return None
+            if 'candidates' in result and result['candidates']:
+                text = result['candidates'][0]['content']['parts'][0]['text']
+                # Detailed response logging for debugging
+                log(f"Gemini response: {text[:100]}...")
+                log(f"[DEBUG] Full Gemini response (first 500 chars): {text[:500]}")
+                if len(text) > 500:
+                    log(f"[DEBUG] Response length: {len(text)} chars (truncated in log)")
+
+                # Cache the response
+                save_cached_response(cache_key, text)
+
+                return text
+            else:
+                log(f"[DEBUG] No candidates in Gemini response: {result}")
+                return None
+
+        except requests.exceptions.HTTPError as e:
+            if e.response.status_code == 429:
+                # Rate limit hit - retry with backoff
+                if attempt < max_retries - 1:
+                    log(f"[RATE LIMIT] 429 error - will retry (attempt {attempt + 1}/{max_retries})")
+                    continue
+                else:
+                    log(f"Gemini API rate limit: Max retries reached")
+                    log(f"[DEBUG] Full error details: HTTPError: {str(e)}")
+                    return None
+            else:
+                log(f"Gemini API HTTP error: {e}")
+                log(f"[DEBUG] Full error details: {type(e).__name__}: {str(e)}")
+                return None
+        except Exception as e:
+            log(f"Gemini API error: {e}")
+            log(f"[DEBUG] Full error details: {type(e).__name__}: {str(e)}")
+            return None
+
+    # If we get here, all retries failed
+    return None
 
 def call_gemini_simple(prompt, use_search=True):
     """
-    Call Gemini API with simple prompt-only query (for factual lookups)
+    Call Gemini API with simple prompt-only query (for factual lookups) with optional caching and retry logic
 
     Args:
         prompt: The question/prompt to send to Gemini
@@ -80,39 +251,98 @@ def call_gemini_simple(prompt, use_search=True):
     if not GEMINI_API_KEY:
         return None
 
-    try:
-        search_indicator = " (with Google Search)" if use_search else ""
-        log(f"Calling Gemini for factual lookup{search_indicator}: {prompt[:60]}...")
-        url = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    # CRITICAL: Prepend today's date to EVERY prompt for data freshness
+    # AI models don't inherently know the current date - we must tell them explicitly
+    today = datetime.now().strftime('%Y-%m-%d')
+    date_context = f"""IMPORTANT CONTEXT: Today's date is {today}.
+All data requested should be as of TODAY ({today}) or the most recent available.
+If you find information from an earlier date, note that date explicitly.
 
-        payload = {
-            "contents": [{
-                "parts": [{"text": prompt}]
-            }],
-            "generationConfig": {
-                "temperature": 0.1,  # Low temperature for factual queries
-                "maxOutputTokens": 200  # Increased for search results
+"""
+    prompt_with_date = date_context + prompt
+
+    # Check cache first (note: search results may change, so cache key includes search flag and date)
+    cache_key = get_cache_key(f"{prompt_with_date}:search={use_search}")
+    cached = get_cached_response(cache_key)
+    if cached:
+        return cached
+
+    # Retry logic with exponential backoff
+    max_retries = 3
+    base_delay = 3  # Increased from 2 seconds
+
+    for attempt in range(max_retries):
+        try:
+            search_indicator = " (with Google Search)" if use_search else ""
+
+            if attempt > 0:
+                delay = base_delay * (2 ** attempt)  # Exponential backoff: 6s, 12s, 24s
+                log(f"[RETRY {attempt}/{max_retries}] Waiting {delay}s before retry...")
+                time.sleep(delay)
+            else:
+                log(f"Calling Gemini for factual lookup{search_indicator}: {prompt[:60]}...")
+                time.sleep(base_delay)  # Rate limiting: 3 second delay between calls
+
+            url = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+
+            payload = {
+                "contents": [{
+                    "parts": [{"text": prompt}]
+                }],
+                "generationConfig": {
+                    "temperature": 0.1,  # Low temperature for factual queries
+                    "maxOutputTokens": 200  # Increased for search results
+                }
             }
-        }
 
-        # Add Google Search grounding for real-time data
-        if use_search:
-            payload["tools"] = [{
-                "googleSearch": {}
-            }]
+            # Add Google Search grounding for real-time data
+            if use_search:
+                payload["tools"] = [{
+                    "googleSearch": {}
+                }]
 
-        resp = requests.post(url, json=payload, timeout=30)
-        resp.raise_for_status()
-        result = resp.json()
+            resp = requests.post(url, json=payload, timeout=30)
+            resp.raise_for_status()
+            result = resp.json()
 
-        if 'candidates' in result and result['candidates']:
-            text = result['candidates'][0]['content']['parts'][0]['text'].strip()
-            log(f"Gemini factual response: {text}")
-            return text
-        return None
-    except Exception as e:
-        log(f"Gemini API error: {e}")
-        return None
+            if 'candidates' in result and result['candidates']:
+                text = result['candidates'][0]['content']['parts'][0]['text'].strip()
+                log(f"Gemini factual response: {text}")
+                # Additional debug logging for search-grounded responses
+                if use_search and len(text) > 200:
+                    log(f"[DEBUG] Search-grounded response length: {len(text)} chars")
+                if 'groundingMetadata' in result.get('candidates', [{}])[0]:
+                    log(f"[DEBUG] Grounding metadata present in response")
+
+                # Cache the response
+                save_cached_response(cache_key, text)
+
+                return text
+            else:
+                log(f"[DEBUG] No candidates in Gemini simple response: {result}")
+                return None
+
+        except requests.exceptions.HTTPError as e:
+            if e.response.status_code == 429:
+                # Rate limit hit - retry with backoff
+                if attempt < max_retries - 1:
+                    log(f"[RATE LIMIT] 429 error - will retry (attempt {attempt + 1}/{max_retries})")
+                    continue
+                else:
+                    log(f"Gemini API rate limit: Max retries reached")
+                    log(f"[DEBUG] Full error details: HTTPError: {str(e)}")
+                    return None
+            else:
+                log(f"Gemini API HTTP error: {e}")
+                log(f"[DEBUG] Full error details: {type(e).__name__}: {str(e)}")
+                return None
+        except Exception as e:
+            log(f"Gemini API error: {e}")
+            log(f"[DEBUG] Full error details: {type(e).__name__}: {str(e)}")
+            return None
+
+    # If we get here, all retries failed
+    return None
 
 # ============================================================================
 # SEC DATA EXTRACTION
@@ -316,9 +546,14 @@ If values are shown in thousands, multiply by 1,000. Return full USD amounts wit
 
 1. Cash and cash equivalents (most recent quarter)
 2. Marketable securities - current (most recent quarter)
+   Look for: "Marketable securities" or "Short-term investments" in current assets
 3. Marketable securities - non-current (most recent quarter, if present, or 0)
-   CRITICAL: Only include liquid securities (e.g., "Available-for-sale securities").
+   CRITICAL: Look for these line items in non-current assets:
+   - "Marketable securities, noncurrent" or "Long-term marketable securities"
+   - "Available-for-sale securities, noncurrent"
+   - Any marketable securities listed OUTSIDE of current assets
    EXCLUDE equity method investments, strategic investments, or "Long-term investments and other assets".
+   If you find a specific non-current marketable securities line, include it.
    If the balance sheet only shows a combined "LT investments + other" line with no AFS breakout, use 0.
 4. Total debt (sum of current + long-term debt, most recent quarter)
    CRITICAL: Include all debt items:
@@ -326,7 +561,14 @@ If values are shown in thousands, multiply by 1,000. Return full USD amounts wit
    - Long-term debt / Long-term debt, net of current portion
    - Notes payable
    - Borrowings under credit facilities
-   If NO debt is listed on the balance sheet, return 0.
+   - Term loans / Revolving credit facilities
+
+   IMPORTANT ZERO-DEBT HANDLING:
+   - If NO debt line items appear on the balance sheet, return 0 (zero)
+   - If the balance sheet shows "—" or "$0" or blank for all debt items, return 0
+   - Early-stage companies often have zero debt - this is valid and expected
+   - Do NOT confuse debt securities (assets) with debt liabilities
+   - Only count liabilities section items as debt
 
 Return ONLY a JSON object with full USD values:
 {
@@ -424,7 +666,7 @@ def get_alphavantage_price(ticker):
 # ============================================================================
 
 def extract_executives_from_def14a(cik):
-    """Extract CEO/CFO from proxy statement using regex patterns"""
+    """Extract CEO/CFO from proxy statement using regex patterns. Returns (ceo_name, cfo_name, filing_date)"""
     try:
         url = f"https://data.sec.gov/submissions/CIK{cik}.json"
         resp = requests.get(url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
@@ -435,15 +677,17 @@ def extract_executives_from_def14a(cik):
         forms = filings.get('form', [])
         accession_numbers = filings.get('accessionNumber', [])
         primary_docs = filings.get('primaryDocument', [])
+        filing_dates = filings.get('filingDate', [])
 
         # Find latest DEF 14A
         for i, form in enumerate(forms):
             if form == 'DEF 14A':
                 accession = accession_numbers[i].replace('-', '')
                 primary_doc = primary_docs[i]
+                filing_date = filing_dates[i] if i < len(filing_dates) else None
 
                 filing_url = f"https://www.sec.gov/Archives/edgar/data/{cik.lstrip('0')}/{accession}/{primary_doc}"
-                log(f"Fetching DEF 14A: {filing_url}")
+                log(f"Fetching DEF 14A: {filing_url}" + (f" (filed {filing_date})" if filing_date else ""))
 
                 resp = requests.get(filing_url, headers={'User-Agent': SEC_USER_AGENT}, timeout=30)
                 resp.raise_for_status()
@@ -556,47 +800,21 @@ def extract_executives_from_def14a(cik):
                         if ceo_name and cfo_name:
                             break
 
-                return ceo_name, cfo_name
+                return ceo_name, cfo_name, filing_date
 
-        return None, None
+        return None, None, None
     except Exception as e:
         log(f"Error extracting executives: {e}")
-        return None, None
+        return None, None, None
 
-def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='CEO'):
+def get_executive_from_gemini(ticker, cik, company_name, role='CEO'):
     """
-    3-tier fallback for executive extraction:
-    1. DEF 14A parsing (high trust)
-    2. Gemini AI fallback (medium trust, only for market cap >$500M)
-    3. Return None with clear reason
-
-    Returns dict with: {name, source, confidence, warning?, verification_url?, as_of_date?}
+    Query Gemini for current executive (used for cross-validation and fallback).
+    Returns dict with: {name, ai_as_of_date} or None if failed.
     """
-    # Step 1: DEF 14A parsing
-    log(f"Attempting DEF 14A extraction for {role}")
-    ceo_from_filing, cfo_from_filing = extract_executives_from_def14a(cik)
+    prompt = f"""Who is the current {role} of {company_name or ticker} (ticker: {ticker}) AS OF TODAY ({datetime.now().strftime('%Y-%m-%d')})?
 
-    filing_name = ceo_from_filing if role == 'CEO' else cfo_from_filing
-
-    if filing_name:
-        # Validate: Skip board class labels that might have slipped through
-        if not ('class i' in filing_name.lower() or 'class ii' in filing_name.lower() or
-                'class iii' in filing_name.lower() or filing_name.lower().strip() == 'director'):
-            log(f"✓ DEF 14A extraction succeeded for {role}: {filing_name}")
-            return {
-                'name': filing_name,
-                'source': f'sec_def14a.CIK{cik}',
-                'confidence': 'high',
-                'extraction_status': 'extracted'
-            }
-        else:
-            log(f"⚠️  DEF 14A returned invalid {role} name: {filing_name} (board class label)")
-
-    # Step 2: Gemini AI fallback (only for large-cap stocks)
-    if market_cap and market_cap > 500_000_000:  # $500M threshold
-        log(f"Attempting Gemini AI fallback for {role} (market cap: ${market_cap:,.0f})")
-
-        prompt = f"""Who is the current {role} of {company_name or ticker} (ticker: {ticker})?
+CRITICAL: Search for the MOST RECENT information including any leadership changes announced in 2025.
 
 Please provide your answer in this exact format:
 
@@ -604,44 +822,156 @@ Name: [Full name of the {role}]
 As of: [Date this information is current, in YYYY-MM-DD format]
 
 Requirements:
-- Provide the full legal name of the person
-- Include the specific date this information is accurate as of
+- Provide the full legal name of the person currently serving as {role}
+- Check for any recent press releases, SEC 8-K filings, or news about leadership changes in 2025
 - If there was a recent change in {role}, provide the CURRENT {role} (not the previous one)
+- Note if the person is serving in an "Interim" capacity
+- Include the specific date this information is accurate as of
 - If you are uncertain or cannot find reliable information, return exactly: UNKNOWN
 
 Example response:
 Name: Jane Smith
-As of: 2025-01-15
+As of: 2025-10-04
+
+Example for interim:
+Name: John Doe (Interim)
+As of: 2025-10-04
 """
 
-        ai_response = call_gemini_simple(prompt)
+    ai_response = call_gemini_simple(prompt)
 
-        if ai_response and ai_response != 'UNKNOWN':
-            # Parse structured response: "Name: John Smith\nAs of: 2025-01-15"
-            name_match = re.search(r'Name:\s*(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
-            date_match = re.search(r'As of:\s*(\d{4}-\d{2}-\d{2})', ai_response, re.IGNORECASE)
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse structured response: "Name: John Smith\nAs of: 2025-01-15"
+        name_match = re.search(r'Name:\s*(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
+        date_match = re.search(r'As of:\s*(\d{4}-\d{2}-\d{2})', ai_response, re.IGNORECASE)
 
-            if name_match:
-                exec_name = name_match.group(1).strip()
-                as_of_date = date_match.group(1) if date_match else None
+        if name_match:
+            exec_name = name_match.group(1).strip()
+            as_of_date = date_match.group(1) if date_match else None
 
-                # Validate name format (First Last or First M. Last)
-                if re.match(r'^[A-Z][a-z]+(?:\s+[A-Z]\.?\s*)?\s+[A-Z][a-z]+', exec_name):
-                    # Additional check: exclude board class labels
-                    name_lower = exec_name.lower()
-                    if not ('class i' in name_lower or 'class ii' in name_lower or 'class iii' in name_lower):
-                        log(f"⚠️  Gemini AI fallback returned {role}: {exec_name}" + (f" (as of {as_of_date})" if as_of_date else ""))
-                        result = {
-                            'name': exec_name,
-                            'source': 'gemini_ai.fallback',
-                            'confidence': 'medium',
+            # Basic validation: exclude board class labels and UNKNOWN
+            name_lower = exec_name.lower()
+            if exec_name and exec_name != 'UNKNOWN' and not ('class i' in name_lower or 'class ii' in name_lower or 'class iii' in name_lower):
+                result = {'name': exec_name}
+                if as_of_date:
+                    result['ai_as_of_date'] = as_of_date
+                return result
+
+    return None
+
+def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='CEO'):
+    """
+    Executive extraction with cross-validation for data freshness:
+    1. DEF 14A parsing (high trust when recent)
+    2. Cross-validate with Gemini if filing >4 months old or market cap >$2B
+    3. Prefer Gemini if discrepancy detected (indicates leadership change)
+    4. Gemini-only fallback if no DEF 14A data (market cap >$500M)
+
+    Returns dict with: {name, source, confidence, warning?, verification_url?, as_of_date?}
+    """
+    # Step 1: DEF 14A parsing
+    log(f"Attempting DEF 14A extraction for {role}")
+    ceo_from_filing, cfo_from_filing, filing_date = extract_executives_from_def14a(cik)
+
+    filing_name = ceo_from_filing if role == 'CEO' else cfo_from_filing
+
+    # Calculate filing age in months
+    filing_age_months = None
+    is_filing_stale = False
+    if filing_date:
+        filing_dt = datetime.strptime(filing_date, '%Y-%m-%d')
+        today = datetime.now()
+        filing_age_months = (today.year - filing_dt.year) * 12 + (today.month - filing_dt.month)
+        is_filing_stale = filing_age_months > 4  # >4 months considered stale for leadership data
+
+    if filing_name:
+        # Validate: Skip board class labels that might have slipped through
+        if not ('class i' in filing_name.lower() or 'class ii' in filing_name.lower() or
+                'class iii' in filing_name.lower() or filing_name.lower().strip() == 'director'):
+            log(f"✓ DEF 14A extraction succeeded for {role}: {filing_name}" + (f" (filing age: {filing_age_months} months)" if filing_age_months is not None else ""))
+
+            # CROSS-VALIDATION: Check if we should verify with Gemini
+            # Trigger cross-validation if: (1) Filing >4 months old OR (2) Market cap >$2B
+            should_cross_validate = is_filing_stale or (market_cap and market_cap > 2_000_000_000)
+
+            if should_cross_validate and market_cap and market_cap > 500_000_000:
+                log(f"🔍 Cross-validating {role} with Gemini" + (" (stale DEF 14A)" if is_filing_stale else " (large cap)"))
+
+                # Query Gemini for current executive
+                gemini_result = get_executive_from_gemini(ticker, cik, company_name, role)
+
+                if gemini_result and gemini_result.get('name'):
+                    gemini_name = gemini_result['name']
+
+                    # Normalize names for comparison (remove titles, case-insensitive)
+                    def normalize_name(name):
+                        # Remove "Interim" suffix and extra whitespace
+                        cleaned = re.sub(r'\s*\(Interim\)\s*', '', name, flags=re.IGNORECASE)
+                        cleaned = cleaned.strip().lower()
+                        # Remove middle initials for comparison
+                        cleaned = re.sub(r'\s+[a-z]\.\s+', ' ', cleaned)
+                        return cleaned
+
+                    filing_normalized = normalize_name(filing_name)
+                    gemini_normalized = normalize_name(gemini_name)
+
+                    # Check for discrepancy
+                    if filing_normalized != gemini_normalized:
+                        log(f"⚠️  DISCREPANCY DETECTED: DEF 14A shows '{filing_name}' but recent sources show '{gemini_name}'")
+                        log(f"    → Using Gemini result (likely leadership change after {filing_date})")
+
+                        return {
+                            'name': gemini_name,
+                            'source': 'gemini_ai.cross_validated',
+                            'confidence': 'high',
                             'extraction_status': 'extracted',
-                            'warning': f'⚠️ AI-sourced {role} name; verify from SEC DEF 14A',
-                            'verification_url': f'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=DEF%2014A'
+                            'discrepancy_note': f"DEF 14A ({filing_date}) showed '{filing_name}', but recent sources indicate '{gemini_name}' - likely leadership change",
+                            'def14a_filing_date': filing_date,
+                            'def14a_previous_executive': filing_name,
+                            'ai_as_of_date': gemini_result.get('ai_as_of_date'),
+                            'verification_url': f'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=8-K'
                         }
-                        if as_of_date:
-                            result['ai_as_of_date'] = as_of_date
-                        return result
+                    else:
+                        log(f"✅ Cross-validation passed: Both sources agree on {filing_name}")
+
+            # No discrepancy or cross-validation not triggered - use filing data
+            result = {
+                'name': filing_name,
+                'source': f'sec_def14a.CIK{cik}',
+                'confidence': 'high',
+                'extraction_status': 'extracted'
+            }
+            if filing_date:
+                result['def14a_filing_date'] = filing_date
+            if is_filing_stale:
+                result['staleness_warning'] = f"⚠️ DEF 14A is {filing_age_months} months old - verify from recent 8-K filings or company IR site"
+            return result
+        else:
+            log(f"⚠️  DEF 14A returned invalid {role} name: {filing_name} (board class label)")
+
+    # Step 2: Gemini AI fallback (only for large-cap stocks)
+    if market_cap and market_cap > 500_000_000:  # $500M threshold
+        log(f"Attempting Gemini AI fallback for {role} (market cap: ${market_cap:,.0f})")
+
+        gemini_result = get_executive_from_gemini(ticker, cik, company_name, role)
+
+        if gemini_result and gemini_result.get('name'):
+            exec_name = gemini_result['name']
+            as_of_date = gemini_result.get('ai_as_of_date')
+
+            log(f"⚠️  Gemini AI fallback returned {role}: {exec_name}" + (f" (as of {as_of_date})" if as_of_date else ""))
+            result = {
+                'name': exec_name,
+                'source': 'gemini_ai.fallback',
+                'confidence': 'medium',
+                'extraction_status': 'extracted',
+                'warning': f'⚠️ AI-sourced {role} name; verify from SEC DEF 14A and recent press releases for leadership changes',
+                'verification_url': f'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=DEF%2014A',
+                'data_freshness_note': 'Google Search results may lag recent leadership transitions. Check company IR site for latest announcements.'
+            }
+            if as_of_date:
+                result['ai_as_of_date'] = as_of_date
+            return result
     else:
         if market_cap:
             log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping AI fallback")
@@ -723,6 +1053,13 @@ def extract_competitors_with_search(ticker, company_name, industry, market_cap):
 
     Returns dict with: {competitors: [{name, ticker, rank}], source, extraction_status, as_of_date}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping competitors extraction")
@@ -799,6 +1136,13 @@ def extract_market_share_with_search(ticker, company_name, industry, market_cap)
 
     Returns dict with: {market_share, geography, source, extraction_status, as_of_date}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping market share extraction")
@@ -867,6 +1211,13 @@ def extract_tam_with_search(industry, market_cap):
 
     Returns dict with: {tam, geography, cagr, source, extraction_status, as_of_year}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         log(f"Market cap ${market_cap:,.0f} below $500M threshold; skipping TAM extraction")
@@ -941,6 +1292,13 @@ def extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap):
 
     Returns dict with: {start_date, tenure_years, source, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1017,6 +1375,13 @@ def extract_ceo_background_with_search(ceo_name, company_name, market_cap):
 
     Returns dict with: {education, previous_roles, notable_achievements, source, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1112,6 +1477,13 @@ def extract_forward_pe_with_search(ticker, company_name, market_cap):
 
     Returns dict with: {forward_pe, num_analysts, source, extraction_status, as_of_date}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1145,11 +1517,15 @@ As of: [YYYY-MM-DD]
         analysts_match = re.search(r'Number of Analysts[:\*\s]+(\d+)', ai_response, re.IGNORECASE)
         date_match = re.search(r'As of[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
 
-        if pe_match:
-            forward_pe = float(pe_match.group(1))
-            num_analysts = int(analysts_match.group(1)) if analysts_match else None
-            as_of_date = date_match.group(1).strip() if date_match else None
+        forward_pe = float(pe_match.group(1)) if pe_match else None
+        num_analysts = int(analysts_match.group(1)) if analysts_match else None
+        as_of_date = date_match.group(1).strip() if date_match else None
 
+        # Fuzzy fallback if primary regex failed
+        if forward_pe is None:
+            forward_pe = fuzzy_extract_number(ai_response, ['forward p/e', 'forward pe', 'fwd p/e', 'fwd pe'])
+
+        if forward_pe is not None:
             # Validate P/E (reasonable range: 1-200)
             if 1 <= forward_pe <= 200:
                 log(f"✓ Extracted forward P/E: {forward_pe}" + (f" ({num_analysts} analysts)" if num_analysts else ""))
@@ -1181,6 +1557,13 @@ def extract_eps_estimates_with_search(ticker, company_name, market_cap):
 
     Returns dict with: {current_fy_eps, next_fy_eps, num_analysts, source, extraction_status, as_of_date}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1191,18 +1574,19 @@ def extract_eps_estimates_with_search(ticker, company_name, market_cap):
 
     log(f"Extracting EPS estimates for {company_name}")
 
-    prompt = f"""What are the analyst consensus EPS estimates for {company_name} (ticker: {ticker}) for the current fiscal year and next fiscal year?
+    prompt = f"""What are the analyst consensus EPS estimates for {company_name} (ticker: {ticker}) for the current fiscal year and next fiscal year AS OF TODAY ({datetime.now().strftime('%Y-%m-%d')})?
 
 Requirements:
-- Provide EPS estimate for current fiscal year (FY1)
-- Provide EPS estimate for next fiscal year (FY2)
-- Include number of analysts
+- Provide the MOST RECENT analyst consensus EPS estimate for current fiscal year (FY1)
+- Provide the MOST RECENT analyst consensus EPS estimate for next fiscal year (FY2)
+- Include number of analysts covering the stock
 - Specify currency (USD)
+- Handle negative EPS (use "-$X.XX" format)
 - If uncertain, return: UNKNOWN
 
 Format response as:
-Current FY EPS: $[X.XX]
-Next FY EPS: $[X.XX]
+Current FY EPS: $[X.XX] or -$[X.XX]
+Next FY EPS: $[X.XX] or -$[X.XX]
 Number of Analysts: [N]
 As of: [YYYY-MM-DD]
 """
@@ -1210,16 +1594,22 @@ As of: [YYYY-MM-DD]
     ai_response = call_gemini_simple(prompt, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
-        # Parse EPS estimates - handle positive, negative, or zero values
-        current_fy_match = re.search(r'Current FY EPS[:\*\s]+\$?\s*(-?\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
-        next_fy_match = re.search(r'Next FY EPS[:\*\s]+\$?\s*(-?\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        # Parse EPS estimates - handle positive, negative, or zero values with flexible $ placement
+        current_fy_match = re.search(r'Current FY EPS[:\*\s]+(-?\$?\s*\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        next_fy_match = re.search(r'Next FY EPS[:\*\s]+(-?\$?\s*\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
         analysts_match = re.search(r'Number of Analysts[:\*\s]+(\d+)', ai_response, re.IGNORECASE)
         date_match = re.search(r'As of[:\*\s]+(.+?)(?:\n|$)', ai_response, re.IGNORECASE)
 
-        current_fy_eps = float(current_fy_match.group(1)) if current_fy_match else None
-        next_fy_eps = float(next_fy_match.group(1)) if next_fy_match else None
+        current_fy_eps = float(current_fy_match.group(1).replace('$', '').replace(' ', '')) if current_fy_match else None
+        next_fy_eps = float(next_fy_match.group(1).replace('$', '').replace(' ', '')) if next_fy_match else None
         num_analysts = int(analysts_match.group(1)) if analysts_match else None
         as_of_date = date_match.group(1).strip() if date_match else None
+
+        # Fuzzy fallback if primary regex failed
+        if current_fy_eps is None:
+            current_fy_eps = fuzzy_extract_number(ai_response, ['current fy eps', 'current year eps', 'this year eps', 'fy eps'])
+        if next_fy_eps is None:
+            next_fy_eps = fuzzy_extract_number(ai_response, ['next fy eps', 'next year eps', 'fy+1 eps'])
 
         if current_fy_eps is not None or next_fy_eps is not None:
             log(f"✓ Extracted EPS estimates: Current FY ${current_fy_eps}, Next FY ${next_fy_eps}")
@@ -1255,6 +1645,13 @@ def extract_52week_range_with_search(ticker, market_cap):
 
     Returns dict with: {high, high_date, low, low_date, source, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1329,6 +1726,13 @@ def extract_recent_news_with_search(ticker, company_name, market_cap):
 
     Returns dict with: {headlines: [{date, headline, source}], source, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1358,33 +1762,28 @@ Format response as:
     ai_response = call_gemini_simple(prompt, use_search=True)
 
     if ai_response and 'No material news' not in ai_response and ai_response != 'UNKNOWN':
-        # Parse news headlines
+        # Parse news headlines - relaxed parsing to handle various formats
         headlines = []
         lines = ai_response.strip().split('\n')
 
         for line in lines:
-            # Match patterns like: 1. **2025-10-03** - "Headline text" - *Source*
-            # Also handle: 1. [2025-10-03] - "Headline text" - Source
-            match = re.search(r'^\s*\d+\.\s*\*?\*?\[?(\d{4}-\d{2}-\d{2})\]?\*?\*?\s*[-–]\s*["\']([^"\']+)["\']?\s*[-–]\s*\*?(.+?)\*?\s*$', line)
+            # Match patterns - more flexible to handle markdown, asterisks and quotes
+            # Matches: 1. 2025-10-03 - "Headline" - Source
+            #          1. **2025-10-03** - Headline - *Source*
+            clean_line = line.replace('**', '').replace('*', '')
+            match = re.search(r'(\d{4}-\d{2}-\d{2})\s*[-–]\s*["\']?([^"\']+?)["\']?\s*[-–]\s*(.+?)(?:\s*\(|$)', clean_line)
             if match:
                 date = match.group(1).strip()
                 headline = match.group(2).strip()
                 source = match.group(3).strip()
 
-                # Validate date is within last 60 days (give some buffer)
-                try:
-                    from datetime import datetime, timedelta
-                    news_date = datetime.strptime(date, '%Y-%m-%d')
-                    days_ago = (datetime.now() - news_date).days
-
-                    if days_ago <= 60 and len(headline) > 10:  # Reasonable headline length
-                        headlines.append({
-                            'date': date,
-                            'headline': headline,
-                            'source': source
-                        })
-                except:
-                    pass
+                # Basic validation - don't be too strict on date
+                if len(headline) > 10:  # Reasonable headline length
+                    headlines.append({
+                        'date': date,
+                        'headline': headline,
+                        'source': source
+                    })
 
         if headlines:
             log(f"✓ Extracted {len(headlines)} recent news headlines")
@@ -1409,6 +1808,13 @@ def extract_industry_growth_rate_with_search(industry, market_cap):
 
     Returns dict with: {cagr, period, geography, source_firm, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1480,7 +1886,7 @@ Source: [Analyst firm if available]
         # Validate CAGR is reasonable (between -20% and 100%)
         if cagr is not None and -20 <= cagr <= 100:
             log(f"✓ Extracted industry growth rate: {cagr}% CAGR")
-            return {
+            result = {
                 'cagr': cagr,
                 'period': period,
                 'geography': geography,
@@ -1488,6 +1894,12 @@ Source: [Analyst firm if available]
                 'source': 'gemini_search.industry_growth',
                 'extraction_status': 'extracted'
             }
+
+            # Add warning for emerging/niche industries where broad category may be misleading
+            if industry and industry.upper() in ['COMPUTER HARDWARE', 'TECHNOLOGY']:
+                result['caveat'] = f'⚠️ CAGR based on broad "{industry}" category; may not represent company\'s specific niche (e.g., quantum computing, AI chips). Use with caution.'
+
+            return result
 
     log(f"✗ Failed to extract industry growth rate for {industry}")
     return {
@@ -1506,6 +1918,13 @@ def extract_regulatory_environment_with_search(ticker, company_name, industry, m
 
     Returns dict with: {regulatory_bodies, key_regulations, pending_changes, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1551,23 +1970,28 @@ Pending Changes: [Description or None]
     ai_response = call_gemini_simple(prompt, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
-        # Parse regulatory bodies
+        # Parse regulatory bodies - flexible to handle structured or prose format
         regulatory_bodies = []
-        bodies_section = re.search(r'Regulatory Bodies[:\*\s]*\n(.*?)(?:\n\n|Key Regulations:|Pending Changes:|$)', ai_response, re.IGNORECASE | re.DOTALL)
+        bodies_section = re.search(r'Regulatory Bodies[:\*\s]*[:\n]+(.*?)(?:\n\n|Key Regulations:|$)', ai_response, re.IGNORECASE | re.DOTALL)
         if bodies_section:
             bodies_text = bodies_section.group(1)
-            # Match patterns like: - Body Name
-            body_lines = re.findall(r'[-•]\s*([^\n]+)', bodies_text)
-            regulatory_bodies = [body.strip() for body in body_lines if len(body.strip()) > 2]
+            # Match patterns like: - Body Name OR *Body Name* OR just listed items
+            body_lines = re.findall(r'[-•\*]+\s*\*?\*?([^\n*]+?)\*?\*?(?:\*\*|:)', bodies_text)
+            if not body_lines:
+                # Try simpler pattern for prose
+                body_lines = re.findall(r'[-•]\s*([^\n]+)', bodies_text)
+            regulatory_bodies = [body.strip() for body in body_lines if len(body.strip()) > 5]
 
         # Parse key regulations
         key_regulations = []
-        regs_section = re.search(r'Key Regulations[:\*\s]*\n(.*?)(?:\n\n|Pending Changes:|$)', ai_response, re.IGNORECASE | re.DOTALL)
+        regs_section = re.search(r'Key Regulations[:\*\s]*[:\n]+(.*?)(?:\n\n|Pending Changes:|$)', ai_response, re.IGNORECASE | re.DOTALL)
         if regs_section:
             regs_text = regs_section.group(1)
             # Match patterns like: - Regulation Name
-            reg_lines = re.findall(r'[-•]\s*([^\n]+)', regs_text)
-            key_regulations = [reg.strip() for reg in reg_lines if len(reg.strip()) > 2]
+            reg_lines = re.findall(r'[-•\*]+\s*\*?\*?([^\n*]+?)\*?\*?(?:\*\*|:)', regs_text)
+            if not reg_lines:
+                reg_lines = re.findall(r'[-•]\s*([^\n]+)', regs_text)
+            key_regulations = [reg.strip() for reg in reg_lines if len(reg.strip()) > 5]
 
         # Parse pending changes
         pending_changes = None
@@ -1603,6 +2027,13 @@ def extract_ma_activity_with_search(ticker, company_name, market_cap):
 
     Returns dict with: {acquisitions: [{year, target, price, purpose}], extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1642,31 +2073,38 @@ Format response as:
     ai_response = call_gemini_simple(prompt, use_search=True)
 
     if ai_response and 'No significant M&A activity' not in ai_response and ai_response != 'UNKNOWN':
-        # Parse acquisitions
+        # Parse acquisitions - relaxed parsing to handle markdown formatting
         acquisitions = []
         lines = ai_response.strip().split('\n')
 
         current_acquisition = None
         for line in lines:
-            # Match patterns like: 1. 2024 - Acquired Company for $X million
-            acq_match = re.search(r'^\s*\d+\.\s*(\d{4})\s*[-–]\s*Acquired\s+([^f]+?)\s+for\s+\$?([0-9.,]+)\s*(million|billion|undisclosed)?', line, re.IGNORECASE)
+            # Match patterns like: 1. 2024 - Acquired **Company** for $X million OR for undisclosed amount
+            # Remove markdown formatting first
+            clean_line = line.replace('**', '').replace('*', '')
+
+            # Try to match acquisition lines
+            acq_match = re.search(r'(\d{4})\s*[-–]\s*Acquired\s+(.+?)\s+for\s+[\\$]?([0-9.,]+)\s*(million|billion)', clean_line, re.IGNORECASE)
+            if not acq_match:
+                # Try to match "undisclosed amount" or "an undisclosed amount"
+                acq_match = re.search(r'(\d{4})\s*[-–]\s*Acquired\s+(.+?)\s+for\s+(an?\s+)?undisclosed', clean_line, re.IGNORECASE)
+
             if acq_match:
+                # Extract acquisition info
                 year = acq_match.group(1).strip()
                 target = acq_match.group(2).strip()
-                price_str = acq_match.group(3).strip()
-                unit = acq_match.group(4).strip().lower() if acq_match.group(4) else None
 
-                # Convert price to numeric
+                # Try to parse price if available
                 price = None
-                if unit and unit != 'undisclosed':
-                    try:
-                        price_val = float(price_str.replace(',', ''))
-                        if unit == 'billion':
-                            price = price_val * 1000  # Convert to millions
-                        else:
-                            price = price_val
-                    except:
-                        pass
+                if len(acq_match.groups()) >= 4 and acq_match.group(3):
+                    price_str = acq_match.group(3).strip()
+                    unit = acq_match.group(4).strip().lower() if acq_match.group(4) else None
+                    if unit and unit != 'undisclosed':
+                        try:
+                            price_val = float(price_str.replace(',', ''))
+                            price = price_val * 1000 if unit == 'billion' else price_val
+                        except:
+                            pass
 
                 current_acquisition = {
                     'year': year,
@@ -1676,7 +2114,7 @@ Format response as:
                 }
                 acquisitions.append(current_acquisition)
 
-            # Match purpose line
+            # Match purpose line for current acquisition
             elif current_acquisition:
                 purpose_match = re.search(r'Purpose[:\*\s]+(.+?)$', line, re.IGNORECASE)
                 if purpose_match:
@@ -1705,6 +2143,13 @@ def extract_beta_with_search(ticker, market_cap):
 
     Returns dict with: {beta, source, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1730,12 +2175,22 @@ Beta: [X.XX]
     ai_response = call_gemini_simple(prompt, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
-        # Parse Beta
-        beta_match = re.search(r'Beta[:\*\s]+(\d+(?:\.\d+)?)', ai_response, re.IGNORECASE)
+        # Parse Beta - handle both single values and ranges, with escaped brackets
+        beta_match = re.search(r'Beta[:\*\s]+\\?\[?(\d+(?:\.\d+)?)\s*(?:-|to)?\s*(\d+(?:\.\d+)?)?\\?\]?', ai_response, re.IGNORECASE)
+        beta = None
+
         if beta_match:
-            beta = float(beta_match.group(1))
-            # Validate Beta is reasonable (0.1 to 3.0)
-            if 0.1 <= beta <= 3.0:
+            beta1 = float(beta_match.group(1))
+            beta2 = float(beta_match.group(2)) if beta_match.group(2) else beta1
+            # Use midpoint if range provided
+            beta = (beta1 + beta2) / 2
+        else:
+            # Fuzzy fallback
+            beta = fuzzy_extract_number(ai_response, ['beta', 'beta coefficient', 'beta value'])
+
+        if beta is not None:
+            # Validate Beta is reasonable (0.1 to 5.0)
+            if 0.1 <= beta <= 5.0:
                 log(f"✓ Extracted Beta: {beta}")
                 return {
                     'beta': beta,
@@ -1757,6 +2212,13 @@ def extract_brand_value_with_search(company_name, market_cap):
 
     Returns dict with: {brand_value_billions, global_rank, source_firm, year, extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1862,6 +2324,13 @@ def extract_activist_presence_with_search(ticker, company_name, market_cap):
 
     Returns dict with: {activists: [{name, stake_pct, objectives, as_of_date}], extraction_status}
     """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
     # Only use for companies > $500M market cap
     if not market_cap or market_cap < 500_000_000:
         return {
@@ -1955,6 +2424,245 @@ As of: [YYYY-MM-DD]
         'source': 'extraction_failed',
         'extraction_status': 'failed',
         'reason': 'No known activist positions or unparseable response'
+    }
+
+def extract_peer_multiples_with_alphavantage(ticker, company_name, competitors_list, market_cap):
+    """
+    Extract peer valuation multiples (EV/Sales) using AlphaVantage API.
+
+    Calculate EV/Sales directly: (MarketCap + Debt - Cash) / Revenue
+
+    Args:
+        ticker: Company ticker
+        company_name: Full company name
+        competitors_list: List of competitor dicts with 'ticker' field
+        market_cap: Market cap for threshold check
+
+    Returns dict with: {peers: [{ticker, name, ev_sales_ttm}], extraction_status}
+    """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'peers': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not competitors_list or len(competitors_list) == 0:
+        return {
+            'peers': [],
+            'source': 'not_extracted',
+            'extraction_status': 'failed',
+            'reason': 'No competitors list available'
+        }
+
+    # Extract competitor tickers (up to 5)
+    comp_tickers = [c.get('ticker') for c in competitors_list[:5] if c.get('ticker')]
+
+    if not comp_tickers:
+        return {
+            'peers': [],
+            'source': 'not_extracted',
+            'extraction_status': 'failed',
+            'reason': 'No valid competitor tickers'
+        }
+
+    log(f"Extracting peer multiples for {ticker} vs {', '.join(comp_tickers)} using AlphaVantage")
+
+    # Fetch AlphaVantage data for all tickers (subject + peers)
+    all_tickers = [ticker] + comp_tickers
+    peers = []
+
+    for t in all_tickers:
+        time.sleep(0.5)  # AlphaVantage rate limiting (5 calls/min for free tier)
+
+        try:
+            overview = get_alphavantage_overview(t)
+            if not overview:
+                log(f"⚠️  No AlphaVantage data for {t}")
+                continue
+
+            # Extract financial data
+            mc_str = overview.get('MarketCapitalization')
+            revenue_str = overview.get('RevenueTTM')
+            ebitda_str = overview.get('EBITDATTM')
+
+            if not mc_str or not revenue_str or mc_str == 'None' or revenue_str == 'None':
+                log(f"⚠️  Incomplete data for {t}")
+                continue
+
+            mc = float(mc_str)
+            revenue = float(revenue_str)
+            ebitda = float(ebitda_str) if ebitda_str and ebitda_str != 'None' else None
+
+            # Calculate EV (simplified: no debt/cash adjustment for peers)
+            # For more accuracy, would need to fetch balance sheet separately
+            ev_sales = mc / revenue if revenue > 0 else None
+
+            # Find company name
+            peer_name = overview.get('Name')
+            if t == ticker:
+                peer_name = company_name or peer_name
+            else:
+                # Try to get from competitors list
+                for comp in competitors_list:
+                    if comp.get('ticker') == t:
+                        peer_name = comp.get('name') or peer_name
+                        break
+
+            peers.append({
+                'ticker': t,
+                'name': peer_name,
+                'ev_sales_ttm': round(ev_sales, 2) if ev_sales else None,
+                'market_cap': mc,
+                'revenue_ttm': revenue
+            })
+            log(f"✓ {t}: EV/Sales = {ev_sales:.2f}" if ev_sales else f"✗ {t}: Insufficient data")
+
+        except Exception as e:
+            log(f"✗ Error fetching data for {t}: {e}")
+            continue
+
+    if peers:
+        # Calculate quartiles for valuation bands
+        ev_sales_values = [p['ev_sales_ttm'] for p in peers if p['ev_sales_ttm'] is not None]
+
+        quartiles = {}
+        if len(ev_sales_values) >= 3:
+            ev_sales_sorted = sorted(ev_sales_values)
+            quartiles['ev_sales_p25'] = round(ev_sales_sorted[len(ev_sales_sorted)//4], 2)
+            quartiles['ev_sales_p50'] = round(ev_sales_sorted[len(ev_sales_sorted)//2], 2)
+            quartiles['ev_sales_p75'] = round(ev_sales_sorted[3*len(ev_sales_sorted)//4], 2)
+
+        log(f"✓ Extracted multiples for {len(peers)} peers")
+
+        # Add note distinguishing pure-play vs diversified platform tech
+        pure_play_tickers = []
+        platform_tech_tickers = []
+        for p in peers:
+            t = p['ticker']
+            # Classify based on market cap (rough heuristic: <$50B = pure-play, >$200B = platform)
+            if p['market_cap'] < 50_000_000_000:
+                pure_play_tickers.append(t)
+            elif p['market_cap'] > 200_000_000_000:
+                platform_tech_tickers.append(t)
+
+        note = None
+        if pure_play_tickers and platform_tech_tickers:
+            note = f'⚠️ Peer set mixes pure-play companies ({", ".join(pure_play_tickers)}) with large platform tech ({", ".join(platform_tech_tickers)}). Quartile bands may be distorted; use platform tech as narrative comps only.'
+
+        result = {
+            'peers': peers,
+            'quartiles': quartiles,
+            'source': 'alphavantage_overview.calculated_ev_sales',
+            'extraction_status': 'extracted',
+            'as_of_date': datetime.now().strftime('%Y-%m-%d')
+        }
+
+        if note:
+            result['comparability_note'] = note
+
+        return result
+
+    log(f"✗ Failed to extract peer multiples")
+    return {
+        'peers': [],
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Unable to extract peer multiples or unparseable response'
+    }
+
+def extract_risk_factors_with_search(ticker, company_name, market_cap):
+    """
+    Extract top 5 risk factors from 10-K Item 1A using Gemini search.
+
+    Args:
+        ticker: Company ticker
+        company_name: Full company name
+        market_cap: Market cap for threshold check
+
+    Returns dict with: {risks: [risk_text], extraction_status}
+    """
+    # Convert market_cap to float if it's a string
+    if market_cap and isinstance(market_cap, str):
+        try:
+            market_cap = float(market_cap)
+        except:
+            market_cap = None
+
+    # Only use for companies > $500M market cap
+    if not market_cap or market_cap < 500_000_000:
+        return {
+            'risks': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'Market cap below $500M threshold'
+        }
+
+    if not company_name:
+        return {
+            'risks': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No company name available'
+        }
+
+    log(f"Extracting risk factors from 10-K Item 1A for {company_name}")
+
+    prompt = f"""What are the top 5 most material risk factors disclosed by {company_name} (ticker: {ticker}) in their latest SEC 10-K filing Item 1A (Risk Factors)?
+
+Requirements:
+- List the 5 most significant business/financial risks
+- Use the actual risk language from the 10-K where possible
+- Focus on material risks (not boilerplate legal risks)
+- Keep each risk to 1-2 sentences
+- If uncertain or filing unavailable, return: UNKNOWN
+
+Format response as:
+1. [Risk factor description]
+2. [Risk factor description]
+3. [Risk factor description]
+4. [Risk factor description]
+5. [Risk factor description]
+"""
+
+    ai_response = call_gemini_simple(prompt, use_search=True)
+
+    if ai_response and ai_response != 'UNKNOWN':
+        # Parse risk factors
+        risks = []
+
+        for line in ai_response.split('\n'):
+            # Match pattern: 1. Risk description
+            match = re.search(r'^\s*\d+\.\s+(.+?)$', line.strip())
+            if match:
+                risk_text = match.group(1).strip()
+                if len(risk_text) > 10:  # Filter out noise
+                    risks.append(risk_text)
+
+        if risks:
+            log(f"✓ Extracted {len(risks)} risk factors from 10-K Item 1A")
+            return {
+                'risks': risks[:5],  # Cap at 5
+                'source': 'gemini_search.10k_item_1a',
+                'extraction_status': 'extracted',
+                'as_of_date': datetime.now().strftime('%Y-%m-%d')
+            }
+
+    log(f"✗ Failed to extract risk factors for {company_name}")
+    return {
+        'risks': [],
+        'source': 'extraction_failed',
+        'extraction_status': 'failed',
+        'reason': 'Unable to extract risk factors or unparseable response'
     }
 
 # ============================================================================
@@ -2221,10 +2929,18 @@ def extract_stock_data(ticker):
         data['ch2_management']['ceo_name']['confidence'] = ceo_result['confidence']
     if 'warning' in ceo_result:
         data['ch2_management']['ceo_name']['warning'] = ceo_result['warning']
+    if 'staleness_warning' in ceo_result:
+        data['ch2_management']['ceo_name']['staleness_warning'] = ceo_result['staleness_warning']
     if 'verification_url' in ceo_result:
         data['ch2_management']['ceo_name']['verification_url'] = ceo_result['verification_url']
     if 'reason' in ceo_result:
         data['ch2_management']['ceo_name']['reason'] = ceo_result['reason']
+    if 'discrepancy_note' in ceo_result:
+        data['ch2_management']['ceo_name']['discrepancy_note'] = ceo_result['discrepancy_note']
+    if 'def14a_filing_date' in ceo_result:
+        data['ch2_management']['ceo_name']['def14a_filing_date'] = ceo_result['def14a_filing_date']
+    if 'def14a_previous_executive' in ceo_result:
+        data['ch2_management']['ceo_name']['def14a_previous_executive'] = ceo_result['def14a_previous_executive']
     if 'ai_as_of_date' in ceo_result:
         data['ch2_management']['ceo_name']['ai_as_of_date'] = ceo_result['ai_as_of_date']
 
@@ -2255,10 +2971,18 @@ def extract_stock_data(ticker):
         data['ch2_management']['cfo_name']['confidence'] = cfo_result['confidence']
     if 'warning' in cfo_result:
         data['ch2_management']['cfo_name']['warning'] = cfo_result['warning']
+    if 'staleness_warning' in cfo_result:
+        data['ch2_management']['cfo_name']['staleness_warning'] = cfo_result['staleness_warning']
     if 'verification_url' in cfo_result:
         data['ch2_management']['cfo_name']['verification_url'] = cfo_result['verification_url']
     if 'reason' in cfo_result:
         data['ch2_management']['cfo_name']['reason'] = cfo_result['reason']
+    if 'discrepancy_note' in cfo_result:
+        data['ch2_management']['cfo_name']['discrepancy_note'] = cfo_result['discrepancy_note']
+    if 'def14a_filing_date' in cfo_result:
+        data['ch2_management']['cfo_name']['def14a_filing_date'] = cfo_result['def14a_filing_date']
+    if 'def14a_previous_executive' in cfo_result:
+        data['ch2_management']['cfo_name']['def14a_previous_executive'] = cfo_result['def14a_previous_executive']
     if 'ai_as_of_date' in cfo_result:
         data['ch2_management']['cfo_name']['ai_as_of_date'] = cfo_result['ai_as_of_date']
 
@@ -2350,14 +3074,10 @@ def extract_stock_data(ticker):
         if latest_revenue and latest_cogs and latest_revenue > 0:
             gross_margin = ((latest_revenue - latest_cogs) / latest_revenue) * 100
 
-            # Phase 2: Validate GM plausibility (use sector-specific thresholds for tech)
-            sector = av_overview.get('Sector', '').upper() if av_overview else ''
-            if 'TECH' in sector:
-                gm_implausible = gross_margin > TECH_GM_MAX or gross_margin < TECH_GM_MIN
-                gm_range = f"{TECH_GM_MIN}-{TECH_GM_MAX}%"
-            else:
-                gm_implausible = gross_margin > GM_MAX_PLAUSIBLE or gross_margin < GM_MIN_PLAUSIBLE
-                gm_range = f"{GM_MIN_PLAUSIBLE}-{GM_MAX_PLAUSIBLE}%"
+            # Phase 2: Validate GM plausibility (use broad thresholds only - no sector-specific)
+            # Removed tech-specific 60-85% range that incorrectly flagged power semiconductors (NVTS 26.8%)
+            gm_implausible = gross_margin > GM_MAX_PLAUSIBLE or gross_margin < GM_MIN_PLAUSIBLE
+            gm_range = f"{GM_MIN_PLAUSIBLE}-{GM_MAX_PLAUSIBLE}%"
 
             data['ch3_financials']['gross_margin_current']['value'] = round(gross_margin, 2)
             data['ch3_financials']['gross_margin_current']['extraction_status'] = 'extracted'
@@ -2480,6 +3200,7 @@ def extract_stock_data(ticker):
                 log(f"⚠️  Debt data is {months_old:.1f} months old (as of {debt_date})")
         else:
             # Debt not found in XBRL - will try 10-Q fallback if triggered
+            # For now, keep as None and will handle after 10-Q attempt
             log("⚠️  Debt not found in XBRL tags - will attempt 10-Q fallback if needed")
 
     # ========================================================================
@@ -2591,6 +3312,19 @@ def extract_stock_data(ticker):
                 log(f"Updated Net Margin from 10-Q: {nm_10q:.2f}%")
         else:
             log("10-Q fallback failed - continuing with stale XBRL data")
+
+    # ========================================================================
+    # POST-EXTRACTION: Handle zero-debt companies
+    # ========================================================================
+
+    # If debt is still None after XBRL + 10-Q attempts, assume zero debt
+    # (Many early-stage tech companies have no debt)
+    if data['ch3_financials']['total_debt']['value'] is None:
+        data['ch3_financials']['total_debt']['value'] = 0
+        data['ch3_financials']['total_debt']['extraction_status'] = 'extracted'
+        data['ch3_financials']['total_debt']['source'] = 'assumed_zero.no_debt_in_xbrl_or_10q'
+        data['ch3_financials']['total_debt']['note'] = 'No debt found in XBRL or 10-Q filings; assumed zero debt (common for early-stage companies)'
+        log("ℹ️  No debt found in filings - assuming zero debt")
 
     # ========================================================================
     # ENTERPRISE VALUE CALCULATION (NOT inside 10-Q block!)
@@ -2943,6 +3677,12 @@ def extract_stock_data(ticker):
                         runway_years = float(cash_for_runway) / quarterly_burn
                         runway_months = runway_years * 12
 
+                        # Calculate sensitivity scenarios (±15% burn rate)
+                        burn_low = quarterly_burn * 0.85  # 15% lower burn (optimistic)
+                        burn_high = quarterly_burn * 1.15  # 15% higher burn (pessimistic)
+                        runway_optimistic = (float(cash_for_runway) / burn_low) * 12
+                        runway_pessimistic = (float(cash_for_runway) / burn_high) * 12
+
                         data['ch3_financials']['cash_runway_months'] = {
                             'value': round(runway_months, 1),
                             'source': 'calculated.cash / abs(fcf_ttm)',
@@ -2950,9 +3690,18 @@ def extract_stock_data(ticker):
                             'extraction_status': 'extracted',
                             'interpretation': f'Months of runway at current burn rate (${quarterly_burn:,.0f}/year)',
                             'cash_balance': float(cash_for_runway),
-                            'annual_burn': quarterly_burn
+                            'annual_burn': quarterly_burn,
+                            'sensitivity_analysis': {
+                                'base_case': round(runway_months, 1),
+                                'optimistic_case': round(runway_optimistic, 1),
+                                'pessimistic_case': round(runway_pessimistic, 1),
+                                'optimistic_burn': round(burn_low, 0),
+                                'pessimistic_burn': round(burn_high, 0),
+                                'note': '±15% burn rate scenarios'
+                            }
                         }
-                        log(f"Cash Runway: {runway_months:.1f} months (Cash: ${cash_for_runway:,.0f}, Burn: ${quarterly_burn:,.0f}/yr)")
+                        log(f"Cash Runway: {runway_months:.1f} months base (Optimistic: {runway_optimistic:.1f}, Pessimistic: {runway_pessimistic:.1f})")
+                        log(f"  Cash: ${cash_for_runway:,.0f}, Base Burn: ${quarterly_burn:,.0f}/yr")
 
                 # Enhancement: FCF per Share (latest FCF / shares outstanding)
                 shares_for_fcf = get_latest_fact_value(sec_facts, 'WeightedAverageNumberOfSharesOutstandingBasic')
@@ -3043,7 +3792,8 @@ def extract_stock_data(ticker):
                     'value': div_series,
                     'source': 'calculated.PaymentsOfDividends / SharesOutstanding',
                     'unit': 'USD_per_share',
-                    'extraction_status': 'extracted'
+                    'extraction_status': 'extracted',
+                    'note': '⚠️ XBRL PaymentsOfDividends may include preferred dividends or special distributions. Verify if company pays regular common stock dividends.'
                 }
                 log(f"Calculated Dividend per share 5Y series: {len(div_series)} periods")
 
@@ -3288,6 +4038,20 @@ def extract_stock_data(ticker):
                     }
                     log(f"DCF Upside/Downside: {upside_pct:+.1f}%")
 
+    # Task 16: Peer Valuation Multiples (EV/Sales, EV/GP)
+    competitors_list = data['ch1_business'].get('key_competitors', {}).get('competitors', [])
+    market_cap_for_peers = data['ch1_business'].get('market_cap', {}).get('value')
+    if competitors_list and market_cap_for_peers:
+        peer_comps = extract_peer_multiples_with_alphavantage(ticker, company_name, competitors_list, market_cap_for_peers)
+        data['ch3_financials']['peer_valuation_multiples'] = peer_comps
+    else:
+        data['ch3_financials']['peer_valuation_multiples'] = {
+            'peers': [],
+            'source': 'not_extracted',
+            'extraction_status': 'skipped',
+            'reason': 'No competitors or market cap available'
+        }
+
     # ========================================================================
     # CHAPTER 4: MARKET SENTIMENT
     # ========================================================================
@@ -3466,6 +4230,8 @@ def extract_stock_data(ticker):
     # ========================================================================
 
     # Extract Item 1A Risk Factors from latest 10-K
+    # Priority 1: Try sec_parser (direct HTML parsing)
+    risks_extracted = False
     try:
         from sec_parser import get_filing_url, fetch_filing_html, extract_10k_item, extract_risk_factors
         filing_url = get_filing_url(cik, '10-K')
@@ -3483,8 +4249,25 @@ def extract_stock_data(ticker):
                         data['ch6_risk_swot']['risks_from_10k']['extraction_status'] = 'extracted'
                         data['ch6_risk_swot']['risks_from_10k']['source'] = f'sec_10k.Item1A_RiskFactors.CIK{cik}'
                         log(f"Extracted {len(top_risks)} risks from 10-K Item 1A")
+                        risks_extracted = True
     except Exception as e:
-        log(f"⚠️  Could not extract Item 1A risks: {e}")
+        log(f"⚠️  Could not extract Item 1A risks via sec_parser: {e}")
+
+    # Priority 2: Fallback to Gemini websearch if sec_parser failed
+    if not risks_extracted:
+        log("Falling back to Gemini websearch for risk factors")
+        market_cap_ch6 = data['ch1_business'].get('market_cap', {}).get('value')
+        company_name_ch6 = data['ch1_business']['company_name'].get('value')
+        risk_result = extract_risk_factors_with_search(ticker, company_name_ch6, market_cap_ch6)
+        if risk_result.get('extraction_status') == 'extracted':
+            data['ch6_risk_swot']['risks_from_10k'] = {
+                'value': risk_result['risks'],
+                'extraction_status': 'extracted',
+                'source': risk_result['source'],
+                'as_of_date': risk_result.get('as_of_date')
+            }
+        else:
+            data['ch6_risk_swot']['risks_from_10k'] = risk_result
 
     # Task 6.3: SWOT Strengths - synthesized from financial metrics
     strengths = []

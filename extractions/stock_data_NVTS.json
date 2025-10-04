@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "NVTS",
-    "extraction_date": "2025-10-03 13:49:50",
+    "extraction_date": "2025-10-03 17:18:59",
     "cik": "0001821769"
   },
   "data_sources": {
@@ -28,11 +28,11 @@
       "extraction_status": "extracted"
     },
     "business_model_description": {
-      "value": null,
-      "source": "extraction_failed",
-      "extraction_status": "failed",
-      "confidence": "none",
-      "reason": "AlphaVantage returned None; needs SEC 10-K Item 1 extraction"
+      "value": "Navitas Semiconductor Corp. designs, develops, and markets gallium nitride (GaN) and silicon carbide (SiC) power integrated circuits for power conversion and charging applications. Their products are used in various markets, including mobile devices, consumer electronics, data centers, and electric vehicles. The company operates globally, with a focus on the United States, China, Taiwan, and Korea.",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced business description; verify from SEC 10-K Item 1"
     },
     "sector": {
       "value": "TECHNOLOGY",
@@ -56,16 +56,86 @@
       "extraction_status": "extracted"
     },
     "key_competitors": {
-      "competitors": null,
-      "source": "extraction_failed",
-      "extraction_status": "failed",
-      "reason": "Gemini search returned UNKNOWN or unparseable response"
+      "competitors": [
+        {
+          "name": "STMicroelectronics",
+          "ticker": "ST",
+          "rank": 1
+        },
+        {
+          "name": "Texas Instruments",
+          "ticker": "TXN",
+          "rank": 2
+        },
+        {
+          "name": "Wolfspeed",
+          "ticker": "WOLF",
+          "rank": 3
+        },
+        {
+          "name": "NXP Semiconductors",
+          "ticker": "NXPI",
+          "rank": 4
+        }
+      ],
+      "source": "gemini_search.competitors",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-03"
     },
     "market_share": {
       "market_share": null,
       "source": "extraction_failed",
       "extraction_status": "failed",
       "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "total_addressable_market": {
+      "tam": 755.28,
+      "geography": "Global",
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "extracted",
+      "as_of_year": 2025,
+      "cagr": 15.4
+    },
+    "industry_growth_rate": {
+      "cagr": 6.25,
+      "period": "2025-2030",
+      "geography": "Global",
+      "source_firm": "Mordor Intelligence",
+      "source": "gemini_search.industry_growth",
+      "extraction_status": "extracted"
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [
+        "**Securities and Exchange Commission (SEC):** As a publicly traded company, Navitas Semiconductor is subject to the SEC's regulations and reporting requirements. The SEC requires publicly traded companies to disclose financial conditions, operating results, management compensation, and other business areas regularly.",
+        "**80 PLUS Program/CLEAResult/Green Grid Consortium:** While not a regulatory body in the traditional sense, the 80 PLUS certification program, administered by CLEAResult and endorsed by the Green Grid consortium, sets energy efficiency standards for power supply units (PSUs). Navitas's AI data center PSU designs exceed the 80 PLUS 'Ruby' certification."
+      ],
+      "key_regulations": [
+        "**Securities Act of 1933, Rule 144:** This rule governs the resale of restricted and controlled securities. Officers"
+      ],
+      "pending_changes": null,
+      "source": "gemini_search.regulatory_environment",
+      "extraction_status": "extracted"
+    },
+    "brand_value": {
+      "brand_value_billions": null,
+      "global_rank": null,
+      "source_firm": null,
+      "year": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Not ranked or unparseable response"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Developing",
+        "score": 5,
+        "indicators": [
+          "Description emphasizes market leadership: global"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
+      "extraction_status": "extracted"
     },
     "gross_margin_5y_trend": {
       "value": [
@@ -138,18 +208,40 @@
   },
   "ch2_management": {
     "ceo_name": {
-      "value": null,
-      "source": "extraction_failed",
-      "extraction_status": "failed",
-      "confidence": "none",
-      "reason": "DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001821769&type=DEF%2014A"
+      "value": "Chris Allexandre",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "tenure_start_date": "2025-09-01",
+      "tenure_years": 0.1,
+      "tenure_source": "gemini_search.ceo_tenure",
+      "background": {
+        "education": "Master of Science in Electrical Engineering from Institut Sup\u00e9rieur de l'\u00c9lectronique et du Num\u00e9rique (ISEN) in Lille, France",
+        "previous_roles": [
+          {
+            "period": "2023-2025",
+            "role": "Senior Vice President and General Manager of Power Division at Renesas Electronics Corporation"
+          },
+          {
+            "period": "2019-2023",
+            "role": "Chief Sales and Marketing Officer at Renesas Electronics Corporation"
+          }
+        ],
+        "notable_achievements": "Oversaw Renesas' $2.5 billion power management business and led the pivot and execution of its power strategies toward the cloud infrastructure, automotive, and industrial markets,",
+        "source": "gemini_search.ceo_background"
+      },
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CEO name; verify from SEC DEF 14A",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001821769&type=DEF%2014A",
+      "ai_as_of_date": "2025-10-03"
     },
     "cfo_name": {
-      "value": null,
-      "source": "extraction_failed",
-      "extraction_status": "failed",
-      "confidence": "none",
-      "reason": "DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001821769&type=DEF%2014A"
+      "value": "Todd Glickman",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001821769&type=DEF%2014A",
+      "ai_as_of_date": "2025-06-13"
     },
     "roic_current": {
       "value": null,
@@ -160,6 +252,12 @@
       "value": null,
       "source": "calculated.5y_average_roic",
       "extraction_status": "pending"
+    },
+    "ma_activity": {
+      "acquisitions": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "No significant M&A activity or unparseable response"
     },
     "share_buyback_5y": {
       "value": [
@@ -377,6 +475,14 @@
       "unit": "multiple",
       "extraction_status": "pending"
     },
+    "forward_pe_ratio": {
+      "value": null,
+      "num_analysts": null,
+      "source": "extraction_failed",
+      "unit": "multiple",
+      "extraction_status": "failed",
+      "as_of_date": null
+    },
     "dcf_fair_value": {
       "value": null,
       "source": "calculated.dcf_model",
@@ -518,6 +624,48 @@
       "extraction_status": "extracted",
       "ma_200": 4.487,
       "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "eps_estimate_current_fy": {
+      "value": null,
+      "num_analysts": null,
+      "source": "extraction_failed",
+      "unit": "USD_per_share",
+      "extraction_status": "failed",
+      "as_of_date": null
+    },
+    "eps_estimate_next_fy": {
+      "value": null,
+      "num_analysts": null,
+      "source": "extraction_failed",
+      "unit": "USD_per_share",
+      "extraction_status": "failed",
+      "as_of_date": null
+    },
+    "beta": {
+      "value": null,
+      "source": "extraction_failed",
+      "unit": "ratio",
+      "extraction_status": "failed"
+    },
+    "52_week_high": {
+      "value": null,
+      "date": null,
+      "source": "extraction_failed",
+      "unit": "USD",
+      "extraction_status": "failed"
+    },
+    "52_week_low": {
+      "value": null,
+      "date": null,
+      "source": "extraction_failed",
+      "unit": "USD",
+      "extraction_status": "failed"
+    },
+    "recent_news_headlines": {
+      "value": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "lookback_period": "30_days"
     }
   },
   "ch5_ownership": {
@@ -545,6 +693,12 @@
       "source": "sec_form4_insider",
       "extraction_status": "partial",
       "reason": "Counts only, no dollar amounts"
+    },
+    "activist_presence": {
+      "activists": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "No known activist positions or unparseable response"
     }
   },
   "ch6_risk_swot": {
@@ -646,6 +800,10 @@
           "details": "CIK 0001821769 companyfacts available"
         },
         {
+          "gate": "Leadership identified",
+          "details": "CEO: Chris Allexandre, CFO: Todd Glickman"
+        },
+        {
           "gate": "EV Bridge COMPLETE",
           "details": "Enterprise value: $1.59B"
         }
@@ -653,9 +811,9 @@
       "failed": [],
       "warnings": [
         {
-          "gate": "Leadership incomplete",
-          "reason": "Could not extract CEO/CFO from DEF 14A",
-          "recommendation": "Verify names manually"
+          "gate": "AI-sourced data present",
+          "reason": "3 field(s) extracted using Gemini AI fallback: CEO name: Chris Allexandre, CFO name: Todd Glickman, Business description",
+          "recommendation": "Verify AI-sourced fields from SEC filings (DEF 14A, 10-K Item 1)"
         }
       ]
     }

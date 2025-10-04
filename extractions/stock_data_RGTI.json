@@ -1,0 +1,830 @@
+{
+  "meta": {
+    "ticker": "RGTI",
+    "extraction_date": "2025-10-04 14:48:17",
+    "cik": "0001838359"
+  },
+  "data_sources": {
+    "alphavantage_overview": "https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={key}",
+    "alphavantage_price_daily": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={key}",
+    "sec_xbrl_companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+    "sec_submissions": "https://data.sec.gov/submissions/CIK{cik}.json",
+    "sec_form4_insider": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=4&owner=only&count=100"
+  },
+  "ch1_business": {
+    "company_name": {
+      "value": "Rigetti Computing, Inc.",
+      "source": "sec_submissions.name",
+      "extraction_status": "extracted"
+    },
+    "ticker_symbol": {
+      "value": "RGTI",
+      "source": "alphavantage_overview.Symbol",
+      "extraction_status": "extracted"
+    },
+    "analysis_date": {
+      "value": "2025-10-04",
+      "source": "system.current_date",
+      "extraction_status": "extracted"
+    },
+    "business_model_description": {
+      "value": "Rigetti Computing, Inc. is a full-stack quantum computing company that builds quantum computers and superconducting quantum processors. The company offers these systems through its Quantum Cloud Services (QCS) platform, providing access to quantum computing as a service (QCaaS) to commercial, government, and research clients. Rigetti Computing operates in the quantum computing industry, serving customers internationally.",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced business description; verify from SEC 10-K Item 1"
+    },
+    "sector": {
+      "value": "TECHNOLOGY",
+      "source": "alphavantage_overview.Sector",
+      "extraction_status": "extracted"
+    },
+    "industry": {
+      "value": "COMPUTER HARDWARE",
+      "source": "alphavantage_overview.Industry",
+      "extraction_status": "extracted"
+    },
+    "market_cap": {
+      "value": "12986058000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "exchange": {
+      "value": "NASDAQ",
+      "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "key_competitors": {
+      "competitors": [
+        {
+          "name": "IBM",
+          "ticker": "IBM",
+          "rank": 1
+        },
+        {
+          "name": "IonQ",
+          "ticker": "IONQ",
+          "rank": 2
+        },
+        {
+          "name": "Google Quantum AI",
+          "ticker": "GOOG",
+          "rank": 3
+        },
+        {
+          "name": "DWave Systems",
+          "ticker": "QBTS",
+          "rank": 4
+        }
+      ],
+      "source": "gemini_search.competitors",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "market_share": {
+      "market_share": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "total_addressable_market": {
+      "tam": 760.98,
+      "geography": "Global",
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "extracted",
+      "as_of_year": 2025,
+      "cagr": 6.3
+    },
+    "industry_growth_rate": {
+      "cagr": 6.3,
+      "period": "2024-2029",
+      "geography": "Global",
+      "source_firm": "Research and Markets",
+      "source": "gemini_search.industry_growth",
+      "extraction_status": "extracted",
+      "caveat": "\u26a0\ufe0f CAGR based on broad \"COMPUTER HARDWARE\" category; may not represent company's specific niche (e.g., quantum computing, AI chips). Use with caution."
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [
+        "Securities and Exchange Commission (SEC)",
+        "Nasdaq"
+      ],
+      "key_regulations": [
+        "Securities Exchange Act of 1934"
+      ],
+      "pending_changes": null,
+      "source": "gemini_search.regulatory_environment",
+      "extraction_status": "extracted"
+    },
+    "brand_value": {
+      "brand_value_billions": null,
+      "global_rank": null,
+      "source_firm": null,
+      "year": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Not ranked or unparseable response"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Developing",
+        "score": 5,
+        "indicators": [
+          "Description emphasizes market leadership: international"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2022-12-31",
+          "gross_margin": 78.07
+        },
+        {
+          "date": "2021-12-31",
+          "gross_margin": 80.2
+        }
+      ],
+      "source": "calculated.from_revenue_and_cogs_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_trend_direction": {
+      "value": -2.13,
+      "source": "calculated.gm_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    },
+    "operating_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2022-12-31",
+          "operating_margin": -832.54
+        },
+        {
+          "date": "2021-12-31",
+          "operating_margin": -59.85
+        }
+      ],
+      "source": "calculated.from_revenue_and_oi_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_trend_direction": {
+      "value": -772.69,
+      "source": "calculated.om_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    }
+  },
+  "ch2_management": {
+    "ceo_name": {
+      "value": "Subodh Kulkarni",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "tenure_start_date": "2022-12-12",
+      "tenure_years": 2.8,
+      "tenure_source": "gemini_search.ceo_tenure",
+      "background": {
+        "education": "Ph.D. in Chemical Engineering from MIT",
+        "previous_roles": [
+          {
+            "period": "2022",
+            "role": "President, CEO, and Board Member at CyberOptics Corporation"
+          },
+          {
+            "period": "2012",
+            "role": "Chief Technology Officer and Senior Vice President at Imation"
+          }
+        ],
+        "notable_achievements": "Over 30 years of experience in the semiconductor industry.",
+        "source": "gemini_search.ceo_background"
+      },
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CEO name; verify from SEC DEF 14A",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001838359&type=DEF%2014A",
+      "ai_as_of_date": "2025-10-04"
+    },
+    "cfo_name": {
+      "value": "Jeffrey Bertelsen",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001838359&type=DEF%2014A",
+      "ai_as_of_date": "2025-10-04"
+    },
+    "roic_current": {
+      "value": -38.06,
+      "source": "calculated.nopat / invested_capital",
+      "extraction_status": "extracted"
+    },
+    "roic_5y_avg": {
+      "value": -13.64,
+      "source": "calculated.5y_average_roic",
+      "extraction_status": "extracted"
+    },
+    "ma_activity": {
+      "acquisitions": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "No significant M&A activity or unparseable response"
+    },
+    "capex_pct_revenue_5y": {
+      "value": [
+        {
+          "date": "2022-12-31",
+          "capex_pct_revenue": 173.54,
+          "capex_amount": 22737000,
+          "revenue": 13102000
+        },
+        {
+          "date": "2021-12-31",
+          "capex_pct_revenue": 85.51,
+          "capex_amount": 7008000,
+          "revenue": 8196000
+        }
+      ],
+      "source": "calculated.capex / revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_avg": {
+      "value": 129.53,
+      "source": "calculated.average_capex_pct_revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch3_financials": {
+    "market_cap": {
+      "value": "12986058000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_5y_series": {
+      "value": [
+        {
+          "date": "2022-12-31",
+          "value": 13102000
+        },
+        {
+          "date": "2021-12-31",
+          "value": 8196000
+        }
+      ],
+      "source": "sec_xbrl_companyfacts.us-gaap:Revenues",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_growth_5y_cagr": {
+      "value": 59.86,
+      "source": "calculated.from_revenue_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "gross_margin_current": {
+      "value": 30.8,
+      "source": "calculated.sec_10q.2025-06-30",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period_end_date": "2023-03-31",
+      "reason": "Computed from latest 10-Q (as of 2025-06-30)"
+    },
+    "operating_margin_current": {
+      "value": -1268.38,
+      "source": "calculated.sec_10q.2025-06-30",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period": "TTM"
+    },
+    "net_margin_current": {
+      "value": 90.59,
+      "source": "calculated.sec_10q.2025-06-30",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period": "TTM"
+    },
+    "fcf_5y_series": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": -61725000
+        },
+        {
+          "date": "2023-12-31",
+          "value": -59638000
+        },
+        {
+          "date": "2022-12-31",
+          "value": -85426000
+        },
+        {
+          "date": "2021-12-31",
+          "value": -7969975
+        }
+      ],
+      "source": "calculated.operating_cf_minus_capex",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "debt_to_equity": {
+      "value": 0.06,
+      "source": "calculated.total_debt / StockholdersEquity",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "reason": "Debt extraction fails for some companies (e.g., SOLV)"
+    },
+    "current_ratio": {
+      "value": 41.57,
+      "source": "calculated.AssetsCurrent / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "cash_and_equivalents": {
+      "value": 57183000,
+      "source": "sec_10q.balance_sheet.2025-07-27",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-06-30"
+    },
+    "marketable_securities_current": {
+      "value": 368556000,
+      "source": "sec_10q.balance_sheet.2025-07-27",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "as_of_date": "2023-06-30"
+    },
+    "marketable_securities_noncurrent": {
+      "value": 145903000,
+      "source": "sec_10q.balance_sheet.2025-07-27",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "liquidity_total": {
+      "value": 571642000,
+      "source": "calculated.cash_plus_marketable_securities.2025-07-27",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "notes": "Used in EV calculation for mega-caps"
+    },
+    "total_debt": {
+      "value": 32000000,
+      "source": "sec_xbrl_companyfacts.debt_tags_combined",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "reason": "Missing XBRL tags for recently spun-off companies",
+      "as_of_date": "2022-09-30",
+      "warning": "Stale debt data (36.1 months old); refresh from latest 10-Q/K recommended"
+    },
+    "cash_runway_months": {
+      "value": 111.1,
+      "source": "calculated.cash / abs(fcf_ttm)",
+      "unit": "months",
+      "extraction_status": "extracted",
+      "interpretation": "Months of runway at current burn rate ($61,725,000/year)",
+      "cash_balance": 571642000.0,
+      "annual_burn": 61725000,
+      "sensitivity_analysis": {
+        "base_case": 111.1,
+        "optimistic_case": 130.7,
+        "pessimistic_case": 96.6,
+        "optimistic_burn": 52466250.0,
+        "pessimistic_burn": 70983750.0,
+        "note": "\u00b115% burn rate scenarios"
+      }
+    },
+    "pe_ratio": {
+      "value": null,
+      "source": "alphavantage_overview.PERatio",
+      "unit": "multiple",
+      "extraction_status": "pending"
+    },
+    "forward_pe_ratio": {
+      "value": null,
+      "num_analysts": null,
+      "source": "extraction_failed",
+      "unit": "multiple",
+      "extraction_status": "failed",
+      "as_of_date": null
+    },
+    "dcf_fair_value": {
+      "value": null,
+      "source": "calculated.dcf_model",
+      "unit": "USD_per_share",
+      "extraction_status": "not_applicable",
+      "reason": "DCF not meaningful with negative base FCF ($-61,725,000). Company must reach FCF breakeven before DCF valuation is appropriate."
+    },
+    "dcf_growth_rate_assumption": {
+      "value": null,
+      "source": "calculated.from_historical_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "dcf_discount_rate_assumption": {
+      "value": null,
+      "source": "calculated.wacc_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "enterprise_value": {
+      "value": 12446416000.0,
+      "source": "calculated.market_cap_plus_debt_minus_liquidity",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "roa": {
+      "value": 0.47,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "roe": {
+      "value": 0.54,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "quick_ratio": {
+      "value": 41.57,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "book_value_per_share": {
+      "value": 1.9,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "asset_turnover": {
+      "value": 0.01,
+      "source": "calculated.Revenue / AverageAssets",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "notes": "Uses average of beginning and ending period assets"
+    },
+    "working_capital": {
+      "value": 423149000,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "interest_coverage_ratio": {
+      "value": 3.68,
+      "source": "calculated.EBIT / InterestExpense",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "interpretation": ">2.5 is healthy, <1.5 indicates financial stress"
+    },
+    "fcf_per_share": {
+      "value": -0.21,
+      "source": "calculated.fcf / shares_outstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "earnings_consistency_cv": {
+      "value": 93.79,
+      "source": "calculated.coefficient_of_variation_net_income",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Lower is better (more consistent)"
+    },
+    "dcf_assumptions": {
+      "growth_rate": null,
+      "discount_rate": null,
+      "terminal_growth": null,
+      "base_fcf": -61725000,
+      "shares_outstanding": 291514000,
+      "source": "n/a",
+      "extraction_status": "not_applicable",
+      "reason": "Negative base FCF"
+    },
+    "peer_valuation_multiples": {
+      "peers": [
+        {
+          "ticker": "RGTI",
+          "name": "Rigetti Computing, Inc.",
+          "ev_sales_ttm": 1638.62,
+          "market_cap": 12986058000.0,
+          "revenue_ttm": 7925000.0
+        },
+        {
+          "ticker": "IBM",
+          "name": "IBM",
+          "ev_sales_ttm": 4.19,
+          "market_cap": 268622201000.0,
+          "revenue_ttm": 64040002000.0
+        },
+        {
+          "ticker": "IONQ",
+          "name": "IonQ",
+          "ev_sales_ttm": 452.04,
+          "market_cap": 23673438000.0,
+          "revenue_ttm": 52370000.0
+        },
+        {
+          "ticker": "GOOG",
+          "name": "Google Quantum AI",
+          "ev_sales_ttm": 8.01,
+          "market_cap": 2975634555000.0,
+          "revenue_ttm": 371399000000.0
+        },
+        {
+          "ticker": "QBTS",
+          "name": "DWave Systems",
+          "ev_sales_ttm": 502.09,
+          "market_cap": 11184000000.0,
+          "revenue_ttm": 22275000.0
+        }
+      ],
+      "quartiles": {
+        "ev_sales_p25": 8.01,
+        "ev_sales_p50": 452.04,
+        "ev_sales_p75": 502.09
+      },
+      "source": "alphavantage_overview.calculated_ev_sales",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04",
+      "comparability_note": "\u26a0\ufe0f Peer set mixes pure-play companies (RGTI, IONQ, QBTS) with large platform tech (IBM, GOOG). Quartile bands may be distorted; use platform tech as narrative comps only."
+    },
+    "pb_ratio": {
+      "value": 21.08,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch4_market_sentiment": {
+    "current_price": {
+      "value": 40.06,
+      "source": "alphavantage_price_daily.latest_close",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_date": {
+      "value": "2025-10-03",
+      "source": "alphavantage_price_daily.latest_date",
+      "extraction_status": "extracted"
+    },
+    "analyst_target_price": {
+      "value": "21.83",
+      "source": "alphavantage_overview.AnalystTargetPrice",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "analyst_consensus_rating": {
+      "strong_buy": "1",
+      "buy": "5",
+      "hold": "0",
+      "sell": "0",
+      "strong_sell": "0",
+      "source": "alphavantage_overview.AnalystRating*",
+      "extraction_status": "extracted"
+    },
+    "short_interest_pct_float": {
+      "value": 14.38,
+      "source": "finra_or_nasdaq_short_interest",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "No reliable API integration"
+    },
+    "price_vs_50dma": {
+      "value": 103.66,
+      "source": "alphavantage_overview.50DayMovingAverage",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_50": 19.67,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "price_vs_200dma": {
+      "value": 198.96,
+      "source": "alphavantage_overview.200DayMovingAverage",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_200": 13.4,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "eps_estimate_current_fy": {
+      "value": -0.23,
+      "num_analysts": 2,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "eps_estimate_next_fy": {
+      "value": -0.17,
+      "num_analysts": 2,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "beta": {
+      "value": 2.41,
+      "source": "gemini_search.beta",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "52_week_high": {
+      "value": 40.63,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "52_week_low": {
+      "value": 0.72,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "recent_news_headlines": {
+      "value": [
+        {
+          "date": "2025-10-03",
+          "headline": "Rigetti Stock jumped 19% to an all",
+          "source": "time high after landing $5.7M in quantum system orders\" - TradingView News"
+        },
+        {
+          "date": "2025-10-02",
+          "headline": "Rigetti Stock (RGTI) Skyrockets to Record High on Quantum Deals and Investor Optimism",
+          "source": "Unspecified Source"
+        },
+        {
+          "date": "2025-10-02",
+          "headline": "SA Asks: Which tech companies could be acquired near term?",
+          "source": "Seeking Alpha"
+        }
+      ],
+      "source": "gemini_search.recent_news",
+      "extraction_status": "extracted",
+      "lookback_period": "30_days"
+    }
+  },
+  "ch5_ownership": {
+    "top_institutional_holders": {
+      "value": [],
+      "source": "sec_13f_filings",
+      "extraction_status": "not_implemented",
+      "reason": "No 13F integration built"
+    },
+    "insider_ownership_pct": {
+      "value": 1.759,
+      "source": "alphavantage_overview.PercentInsiders",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "institutional_ownership_pct": {
+      "value": 37.566,
+      "source": "alphavantage_overview.PercentInstitutions",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "insider_transactions_90d": {
+      "buys": null,
+      "sells": null,
+      "source": "sec_form4_insider",
+      "extraction_status": "partial",
+      "reason": "Counts only, no dollar amounts"
+    },
+    "activist_presence": {
+      "activists": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "No known activist positions or unparseable response"
+    }
+  },
+  "ch6_risk_swot": {
+    "risks_from_10k": {
+      "value": [
+        "**Financial Risks:** The company faces significant financial risks due to its status as an early-stage company requiring substantial cash for research and development. There is uncertainty about the availability of additional financing, which could impact the company's ability to pursue its business objectives and respond to unforeseen circumstances. The company has a history of operating losses, which are expected to continue for the foreseeable future.",
+        "**Operational Risks:** The company relies on a limited number of customers, particularly U.S. government entities, which account for a significant portion of its revenue.",
+        "**Regulatory"
+      ],
+      "extraction_status": "extracted",
+      "source": "gemini_search.10k_item_1a",
+      "as_of_date": "2025-10-04"
+    },
+    "strengths": {
+      "value": [
+        "Consistent revenue growth (59.9% CAGR over 5 years) demonstrates market demand"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "weaknesses": {
+      "value": [
+        "Low return on equity (0.5%) suggests inefficient capital utilization",
+        "Thin operating margins (-1268.4%) limit profitability and flexibility"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "opportunities": {
+      "value": [
+        "Strong revenue momentum (59.9% CAGR) suggests market expansion opportunities",
+        "Conservative capital structure allows flexibility for strategic debt financing"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "threats": {
+      "value": [
+        "Rapid growth (60% CAGR) creates execution and integration risks"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch7_valuation_conclusion": {
+    "dcf_value_range_low": {
+      "value": null,
+      "source": "calculated.dcf_pessimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "dcf_value_range_high": {
+      "value": null,
+      "source": "calculated.dcf_optimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "valuation_vs_price": {
+      "value": null,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": null,
+      "source": "calculated.dcf_scenarios",
+      "extraction_status": "not_applicable",
+      "reason": "Base DCF not computable due to negative FCF"
+    },
+    "bull_case_summary": {
+      "value": [
+        "Healthy liquidity with current ratio of 41.57"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "bear_case_summary": {
+      "value": [
+        "Contracting margins (-2.1pp) signal pricing pressure or cost inflation",
+        "Low ROE of 0.5% suggests capital inefficiency"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "neutral_outlook": {
+      "value": "Stock trading at $40.06. DCF valuation not applicable due to negative free cash flow. Valuation should be based on EV/Sales or EV/Gross Profit multiples relative to comparable companies. Monitor cash runway and path to FCF breakeven before applying DCF framework.",
+      "source": "synthesized.alternative_valuation_guidance",
+      "extraction_status": "extracted"
+    },
+    "recommendation": {
+      "value": "NO_RATING",
+      "source": "n/a",
+      "extraction_status": "not_applicable",
+      "reason": "DCF not computable; requires EV-based comparable valuation",
+      "interpretation": "Complete EV calculation and comp analysis before rating"
+    }
+  },
+  "provenance": {
+    "quality_gates": {
+      "passed": [
+        {
+          "gate": "SEC XBRL companyfacts retrieved",
+          "details": "CIK 0001838359 companyfacts available"
+        },
+        {
+          "gate": "Leadership identified",
+          "details": "CEO: Subodh Kulkarni, CFO: Jeffrey Bertelsen"
+        },
+        {
+          "gate": "EV Bridge COMPLETE",
+          "details": "Enterprise value: $12.45B"
+        }
+      ],
+      "failed": [],
+      "warnings": [
+        {
+          "gate": "AI-sourced data present",
+          "reason": "3 field(s) extracted using Gemini AI fallback: CEO name: Subodh Kulkarni, CFO name: Jeffrey Bertelsen, Business description",
+          "recommendation": "Verify AI-sourced fields from SEC filings (DEF 14A, 10-K Item 1)"
+        }
+      ]
+    }
+  }
+}

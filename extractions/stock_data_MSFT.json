@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "MSFT",
-    "extraction_date": "2025-10-03 13:03:58",
+    "extraction_date": "2025-10-04 15:32:14",
     "cik": "0000789019"
   },
   "data_sources": {
@@ -23,7 +23,7 @@
       "extraction_status": "extracted"
     },
     "analysis_date": {
-      "value": "2025-10-03",
+      "value": "2025-10-04",
       "source": "system.current_date",
       "extraction_status": "extracted"
     },
@@ -44,7 +44,7 @@
       "extraction_status": "extracted"
     },
     "market_cap": {
-      "value": "3863090823000",
+      "value": "3845548409000",
       "source": "alphavantage_overview.MarketCapitalization",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -52,6 +52,84 @@
     "exchange": {
       "value": "NASDAQ",
       "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "key_competitors": {
+      "competitors": [
+        {
+          "name": "Amazon Web Services",
+          "ticker": "AWS",
+          "rank": 1
+        },
+        {
+          "name": "Google Cloud Platform",
+          "ticker": "GCP",
+          "rank": 2
+        },
+        {
+          "name": "Oracle",
+          "ticker": "ORCL",
+          "rank": 3
+        },
+        {
+          "name": "IBM",
+          "ticker": "IBM",
+          "rank": 4
+        },
+        {
+          "name": "Salesforce",
+          "ticker": "CRM",
+          "rank": 5
+        }
+      ],
+      "source": "gemini_search.competitors",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "market_share": {
+      "market_share": 20.0,
+      "geography": "Global",
+      "source": "gemini_search.market_share",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "as_of_date": "Q2 2025 (August 2025)"
+    },
+    "total_addressable_market": {
+      "tam": 178.84,
+      "geography": "Global",
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "extracted",
+      "as_of_year": 2025,
+      "cagr": 6.5
+    },
+    "industry_growth_rate": {
+      "cagr": 4.5,
+      "period": "2025-2030",
+      "geography": "Global",
+      "source_firm": "Grand View Research",
+      "source": "gemini_search.industry_growth",
+      "extraction_status": "extracted"
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [
+        "Federal Trade Commission (FTC)",
+        "European Commission"
+      ],
+      "key_regulations": [
+        "Antitrust Laws",
+        "General Data Protection Regulation (GDPR)"
+      ],
+      "pending_changes": "- **Increased Scrutiny of",
+      "source": "gemini_search.regulatory_environment",
+      "extraction_status": "extracted"
+    },
+    "brand_value": {
+      "brand_value_billions": 352.5,
+      "global_rank": 2,
+      "source_firm": "Interbrand",
+      "year": 2024,
+      "source": "gemini_search.brand_value",
       "extraction_status": "extracted"
     },
     "brand_strength_analysis": {
@@ -104,15 +182,49 @@
   "ch2_management": {
     "ceo_name": {
       "value": "Satya Nadella",
-      "source": "verified.MSFT_leadership",
+      "source": "gemini_ai.cross_validated",
       "extraction_status": "extracted",
-      "confidence": "verified"
+      "tenure_start_date": "2014-02-04",
+      "tenure_years": 11.7,
+      "tenure_source": "gemini_search.ceo_tenure",
+      "background": {
+        "education": "MBA from University of Chicago Booth School of Business",
+        "previous_roles": [
+          {
+            "period": "2014",
+            "role": "** Executive Vice President, Cloud and Enterprise Group at Microsoft"
+          },
+          {
+            "period": "2014",
+            "role": "** President, Server & Tools Division at Microsoft"
+          },
+          {
+            "period": "2011",
+            "role": "** Senior Vice President, Research and Development for the Online Services Division at Microsoft"
+          },
+          {
+            "period": "2007",
+            "role": "** Various roles including Vice President of the Microsoft Business Division"
+          }
+        ],
+        "notable_achievements": "Led the transformation of Microsoft's business and technology culture to cloud infrastructure and services.",
+        "source": "gemini_search.ceo_background"
+      },
+      "confidence": "high",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=8-K",
+      "discrepancy_note": "DEF 14A (2024-10-24) showed 'Charles W. Scharf', but recent sources indicate 'Satya Nadella' - likely leadership change",
+      "def14a_filing_date": "2024-10-24",
+      "def14a_previous_executive": "Charles W. Scharf",
+      "ai_as_of_date": "2025-10-04"
     },
     "cfo_name": {
       "value": "Amy Hood",
-      "source": "verified.MSFT_leadership",
+      "source": "gemini_ai.fallback",
       "extraction_status": "extracted",
-      "confidence": "verified"
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A and recent press releases for leadership changes",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019&type=DEF%2014A",
+      "ai_as_of_date": "2025-10-04"
     },
     "roic_current": {
       "value": 28.57,
@@ -122,6 +234,30 @@
     "roic_5y_avg": {
       "value": 22.65,
       "source": "calculated.5y_average_roic",
+      "extraction_status": "extracted"
+    },
+    "ma_activity": {
+      "acquisitions": [
+        {
+          "year": "2023",
+          "target": "Activision Blizzard",
+          "price_usd_millions": 75400.0,
+          "purpose": "To expand Microsoft's Xbox ecosystem, enhance Game Pass subscriptions, and strengthen its position in the metaverse and gaming industry by integrating Activision Blizzard's portfolio of popular franchises like *Call of Duty*, *World of Warcraft*, and *Candy Crush*."
+        },
+        {
+          "year": "2024",
+          "target": "Inflection AI",
+          "price_usd_millions": null,
+          "purpose": "To strengthen Microsoft's position in conversational AI and integrate AI into everyday applications, supporting platforms like Microsoft 365, Azure AI, and OpenAI's ChatGPT."
+        },
+        {
+          "year": "2022",
+          "target": "Fungible",
+          "price_usd_millions": 190.0,
+          "purpose": "To enhance Microsoft's data center"
+        }
+      ],
+      "source": "gemini_search.ma_activity",
       "extraction_status": "extracted"
     },
     "share_buyback_5y": {
@@ -197,7 +333,7 @@
   },
   "ch3_financials": {
     "market_cap": {
-      "value": "3863090823000",
+      "value": "3845548409000",
       "source": "alphavantage_overview.MarketCapitalization",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -339,10 +475,18 @@
       "notes": "Only computed for negative-FCF companies"
     },
     "pe_ratio": {
-      "value": 38.17,
+      "value": 37.98,
       "source": "alphavantage_overview.PERatio",
       "unit": "multiple",
       "extraction_status": "extracted"
+    },
+    "forward_pe_ratio": {
+      "value": 33.26,
+      "num_analysts": 31,
+      "source": "gemini_search.forward_pe",
+      "unit": "multiple",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-03"
     },
     "dcf_fair_value": {
       "value": 228.14,
@@ -363,7 +507,7 @@
       "extraction_status": "pending"
     },
     "enterprise_value": {
-      "value": 3811676823000.0,
+      "value": 3794134409000.0,
       "source": "calculated.market_cap_plus_debt_minus_liquidity",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -472,20 +616,60 @@
       "extraction_status": "extracted"
     },
     "dcf_upside_downside": {
-      "value": -55.77,
+      "value": -55.9,
       "source": "calculated.fair_value_vs_current_price",
       "unit": "percentage",
       "extraction_status": "extracted",
       "interpretation": "Positive = undervalued, Negative = overvalued"
     },
+    "peer_valuation_multiples": {
+      "peers": [
+        {
+          "ticker": "MSFT",
+          "name": "MICROSOFT CORP",
+          "ev_sales_ttm": 13.65,
+          "market_cap": 3845548409000.0,
+          "revenue_ttm": 281723994000.0
+        },
+        {
+          "ticker": "ORCL",
+          "name": "Oracle",
+          "ev_sales_ttm": 13.82,
+          "market_cap": 815725871000.0,
+          "revenue_ttm": 59017998000.0
+        },
+        {
+          "ticker": "IBM",
+          "name": "IBM",
+          "ev_sales_ttm": 4.19,
+          "market_cap": 268622201000.0,
+          "revenue_ttm": 64040002000.0
+        },
+        {
+          "ticker": "CRM",
+          "name": "Salesforce",
+          "ev_sales_ttm": 5.79,
+          "market_cap": 228822729000.0,
+          "revenue_ttm": 39502000000.0
+        }
+      ],
+      "quartiles": {
+        "ev_sales_p25": 5.79,
+        "ev_sales_p50": 13.65,
+        "ev_sales_p75": 13.82
+      },
+      "source": "alphavantage_overview.calculated_ev_sales",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
     "pb_ratio": {
-      "value": 11.16,
+      "value": 11.2,
       "source": "calculated.current_price / book_value_per_share",
       "unit": "ratio",
       "extraction_status": "extracted"
     },
     "fcf_yield": {
-      "value": 1.85,
+      "value": 1.86,
       "source": "calculated.fcf / market_cap",
       "unit": "percentage",
       "extraction_status": "extracted"
@@ -493,13 +677,13 @@
   },
   "ch4_market_sentiment": {
     "current_price": {
-      "value": 515.74,
+      "value": 517.35,
       "source": "alphavantage_price_daily.latest_close",
       "unit": "USD",
       "extraction_status": "extracted"
     },
     "price_date": {
-      "value": "2025-10-02",
+      "value": "2025-10-03",
       "source": "alphavantage_price_daily.latest_date",
       "extraction_status": "extracted"
     },
@@ -526,20 +710,73 @@
       "reason": "No reliable API integration"
     },
     "price_vs_50dma": {
-      "value": 0.57,
+      "value": 0.85,
       "source": "alphavantage_overview.50DayMovingAverage",
       "unit": "percentage",
       "extraction_status": "extracted",
-      "ma_50": 512.84,
+      "ma_50": 512.97,
       "interpretation": "Positive = price above MA, Negative = price below MA"
     },
     "price_vs_200dma": {
-      "value": 14.2,
+      "value": 14.46,
       "source": "alphavantage_overview.200DayMovingAverage",
       "unit": "percentage",
       "extraction_status": "extracted",
-      "ma_200": 451.62,
+      "ma_200": 451.98,
       "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "eps_estimate_current_fy": {
+      "value": 13.08,
+      "num_analysts": 54,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "eps_estimate_next_fy": {
+      "value": 15.55,
+      "num_analysts": 54,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "beta": {
+      "value": 0.98,
+      "source": "gemini_search.beta",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "52_week_high": {
+      "value": 555.45,
+      "date": "2025-07-31",
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "52_week_low": {
+      "value": 344.79,
+      "date": "2025-04-07",
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "recent_news_headlines": {
+      "value": [
+        {
+          "date": "2025-10-01",
+          "headline": "Microsoft Extends Rebound As Morgan Stanley Lifts Price Target To $625",
+          "source": "Seeking Alpha"
+        },
+        {
+          "date": "2025-09-25",
+          "headline": "Microsoft (MSFT) Halts Some Services to Israel Defense Ministry over Surveillance Issues",
+          "source": "GuruFocus"
+        }
+      ],
+      "source": "gemini_search.recent_news",
+      "extraction_status": "extracted",
+      "lookback_period": "30_days"
     }
   },
   "ch5_ownership": {
@@ -556,7 +793,7 @@
       "extraction_status": "extracted"
     },
     "institutional_ownership_pct": {
-      "value": 74.548,
+      "value": 74.549,
       "source": "alphavantage_overview.PercentInstitutions",
       "unit": "percentage",
       "extraction_status": "extracted"
@@ -567,13 +804,30 @@
       "source": "sec_form4_insider",
       "extraction_status": "partial",
       "reason": "Counts only, no dollar amounts"
+    },
+    "activist_presence": {
+      "activists": [
+        {
+          "name": "investor activity related to Microsoft:",
+          "stake_pct": null,
+          "objectives": "*",
+          "as_of_date": "2013-04-22"
+        }
+      ],
+      "source": "gemini_search.activist_presence",
+      "extraction_status": "extracted"
     }
   },
   "ch6_risk_swot": {
     "risks_from_10k": {
-      "value": [],
-      "source": "sec_10k.Item1A_RiskFactors",
-      "extraction_status": "pending"
+      "value": [
+        "**Access the Latest 10-K Filing:** Go to the SEC website ([www.sec.gov](http://www.sec.gov)) or use the Microsoft Investor Relations website to find their most recent Form 10-K filing. The latest 10-K filing available is dated July 30, 2024.",
+        "**Navigate to Item 1A (Risk Factors):** Within the 10-K document, locate Item 1A, titled \"Risk Factors.\"",
+        "**Identify Key Risks:** Review the risk factors presented in this section, focusing on those that are described in detail and appear to be the most significant to Microsoft's business and financial performance."
+      ],
+      "extraction_status": "extracted",
+      "source": "gemini_search.10k_item_1a",
+      "as_of_date": "2025-10-04"
     },
     "strengths": {
       "value": [
@@ -590,7 +844,7 @@
     },
     "weaknesses": {
       "value": [
-        "Stock appears overvalued relative to DCF analysis (55.8% premium)"
+        "Stock appears overvalued relative to DCF analysis (55.9% premium)"
       ],
       "source": "synthesized.from_financial_metrics",
       "extraction_status": "extracted"
@@ -639,8 +893,8 @@
         "bull_case": 246.36,
         "base_case": 228.14,
         "bear_case": 202.98,
-        "bull_upside": -52.23,
-        "bear_downside": -60.64
+        "bull_upside": -52.38,
+        "bear_downside": -60.77
       },
       "source": "calculated.dcf_scenarios",
       "unit": "USD_per_share",
@@ -663,13 +917,13 @@
     },
     "bear_case_summary": {
       "value": [
-        "Stock appears overvalued by 55.8% vs DCF fair value"
+        "Stock appears overvalued by 55.9% vs DCF fair value"
       ],
       "source": "synthesized.from_financial_metrics",
       "extraction_status": "extracted"
     },
     "neutral_outlook": {
-      "value": "Stock trading at $515.74 appears OVERVALUED vs DCF fair value of $228.14 (55.8% downside). Bull case ($246.36) offers -52.2% upside, while bear case ($202.98) presents 60.6% downside risk.",
+      "value": "Stock trading at $517.35 appears OVERVALUED vs DCF fair value of $228.14 (55.9% downside). Bull case ($246.36) offers -52.4% upside, while bear case ($202.98) presents 60.8% downside risk.",
       "source": "synthesized.dcf_vs_current_price",
       "extraction_status": "extracted"
     },
@@ -693,11 +947,17 @@
         },
         {
           "gate": "EV Bridge COMPLETE",
-          "details": "Enterprise value: $3811.68B"
+          "details": "Enterprise value: $3794.13B"
         }
       ],
       "failed": [],
-      "warnings": []
+      "warnings": [
+        {
+          "gate": "AI-sourced data present",
+          "reason": "1 field(s) extracted using Gemini AI fallback: CFO name: Amy Hood",
+          "recommendation": "Verify AI-sourced fields from SEC filings (DEF 14A, 10-K Item 1)"
+        }
+      ]
     }
   }
 }

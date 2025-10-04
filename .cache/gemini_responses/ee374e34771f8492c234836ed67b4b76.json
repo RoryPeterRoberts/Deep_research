@@ -1,0 +1,4 @@
+{
+  "response": "```json\n{\n  \"cash\": 348758000,\n  \"marketable_securities_current\": 0,\n  \"marketable_securities_noncurrent\": 0,\n  \"total_debt\": 0,\n  \"as_of_date\": \"2025-06-30\"\n}\n```",
+  "timestamp": "2025-10-04T15:21:55.658554"
+}

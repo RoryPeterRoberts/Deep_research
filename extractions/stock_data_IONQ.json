@@ -1,0 +1,849 @@
+{
+  "meta": {
+    "ticker": "IONQ",
+    "extraction_date": "2025-10-04 14:41:21",
+    "cik": "0001824920"
+  },
+  "data_sources": {
+    "alphavantage_overview": "https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={key}",
+    "alphavantage_price_daily": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={key}",
+    "sec_xbrl_companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+    "sec_submissions": "https://data.sec.gov/submissions/CIK{cik}.json",
+    "sec_form4_insider": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=4&owner=only&count=100"
+  },
+  "ch1_business": {
+    "company_name": {
+      "value": "IonQ, Inc.",
+      "source": "sec_submissions.name",
+      "extraction_status": "extracted"
+    },
+    "ticker_symbol": {
+      "value": "IONQ",
+      "source": "alphavantage_overview.Symbol",
+      "extraction_status": "extracted"
+    },
+    "analysis_date": {
+      "value": "2025-10-04",
+      "source": "system.current_date",
+      "extraction_status": "extracted"
+    },
+    "business_model_description": {
+      "value": "IonQ, Inc. is a quantum computing company that develops and sells access to quantum computers, utilizing trapped-ion technology. The company's primary products and services include quantum computing systems like IonQ Forte and access to these systems via cloud platforms, along with quantum networking and security solutions. IonQ operates in the quantum computing industry, serving customers globally, with a focus on the United States and expanding into markets like Japan and Europe.",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced business description; verify from SEC 10-K Item 1"
+    },
+    "sector": {
+      "value": "TECHNOLOGY",
+      "source": "alphavantage_overview.Sector",
+      "extraction_status": "extracted"
+    },
+    "industry": {
+      "value": "COMPUTER HARDWARE",
+      "source": "alphavantage_overview.Industry",
+      "extraction_status": "extracted"
+    },
+    "market_cap": {
+      "value": "23673438000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "exchange": {
+      "value": "NYSE",
+      "source": "alphavantage_overview.Exchange",
+      "extraction_status": "extracted"
+    },
+    "key_competitors": {
+      "competitors": [
+        {
+          "name": "IBM",
+          "ticker": "IBM",
+          "rank": 1
+        },
+        {
+          "name": "Google Quantum AI",
+          "ticker": "GOOGL",
+          "rank": 2
+        },
+        {
+          "name": "Rigetti Computing",
+          "ticker": "RGTI",
+          "rank": 3
+        }
+      ],
+      "source": "gemini_search.competitors",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "market_share": {
+      "market_share": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "total_addressable_market": {
+      "tam": 760.98,
+      "geography": "Global",
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "extracted",
+      "as_of_year": 2025,
+      "cagr": 6.3
+    },
+    "industry_growth_rate": {
+      "cagr": 6.3,
+      "period": "2024-2029",
+      "geography": "Global",
+      "source_firm": "Research and Markets",
+      "source": "gemini_search.industry_growth",
+      "extraction_status": "extracted",
+      "caveat": "\u26a0\ufe0f CAGR based on broad \"COMPUTER HARDWARE\" category; may not represent company's specific niche (e.g., quantum computing, AI chips). Use with caution."
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [
+        "U.S. Securities and Exchange Commission (SEC)",
+        "As a publicly traded company (NYSE",
+        "U.S. Department of Commerce, Bureau of Industry and Security (BIS)"
+      ],
+      "key_regulations": [
+        "U.S. Export Administration Regulations (EAR)"
+      ],
+      "pending_changes": null,
+      "source": "gemini_search.regulatory_environment",
+      "extraction_status": "extracted"
+    },
+    "brand_value": {
+      "brand_value_billions": null,
+      "global_rank": null,
+      "source_firm": null,
+      "year": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Not ranked or unparseable response"
+    },
+    "brand_strength_analysis": {
+      "value": {
+        "category": "Developing",
+        "score": 5,
+        "indicators": [
+          "Description emphasizes market leadership: global"
+        ]
+      },
+      "source": "synthesized.from_market_cap_margins_description",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_5y_trend": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "operating_margin": -539.68
+        },
+        {
+          "date": "2023-12-31",
+          "operating_margin": -715.7
+        },
+        {
+          "date": "2022-12-31",
+          "operating_margin": -770.34
+        },
+        {
+          "date": "2021-12-31",
+          "operating_margin": -1843.12
+        }
+      ],
+      "source": "calculated.from_revenue_and_oi_series",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "operating_margin_trend_direction": {
+      "value": 1303.44,
+      "source": "calculated.om_change_5y",
+      "unit": "percentage_points",
+      "extraction_status": "extracted",
+      "interpretation": "Positive = expanding, Negative = contracting"
+    }
+  },
+  "ch2_management": {
+    "ceo_name": {
+      "value": "Niccolo de Masi",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "tenure_start_date": "2025-02-26",
+      "tenure_years": 0.6,
+      "tenure_source": "gemini_search.ceo_tenure",
+      "background": {
+        "education": "M.A. and MSci in Physics from Cambridge University",
+        "previous_roles": [
+          {
+            "period": "2021-2025",
+            "role": "Director and CEO at dMY Squared Technology Group"
+          },
+          {
+            "period": "2016-2018",
+            "role": "President at Essential"
+          },
+          {
+            "period": "2010-2016",
+            "role": "President and Chief Executive Officer at Glu Mobile"
+          },
+          {
+            "period": "2008-2009",
+            "role": "Chief Executive Officer at Hands-On Mobile"
+          },
+          {
+            "period": "2004-2007",
+            "role": "Chief Executive Officer at Monstermob"
+          }
+        ],
+        "notable_achievements": "De Masi has helped lead and consummate approximately 50 mergers and acquisitions and has helped raise approximately $4 billion in equity to support public and private companies he has led.",
+        "source": "gemini_search.ceo_background"
+      },
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CEO name; verify from SEC DEF 14A",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001824920&type=DEF%2014A",
+      "ai_as_of_date": "2025-10-04"
+    },
+    "cfo_name": {
+      "value": "Inder M. Singh",
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001824920&type=DEF%2014A",
+      "ai_as_of_date": "2025-09-04"
+    },
+    "roic_current": {
+      "value": null,
+      "source": "calculated.net_income / invested_capital",
+      "extraction_status": "pending"
+    },
+    "roic_5y_avg": {
+      "value": null,
+      "source": "calculated.5y_average_roic",
+      "extraction_status": "pending"
+    },
+    "ma_activity": {
+      "acquisitions": [],
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "No significant M&A activity or unparseable response"
+    },
+    "capex_pct_revenue_5y": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "capex_pct_revenue": 41.77,
+          "capex_amount": 17992000,
+          "revenue": 43073000
+        },
+        {
+          "date": "2023-12-31",
+          "capex_pct_revenue": 62.17,
+          "capex_amount": 13703000,
+          "revenue": 22042000
+        },
+        {
+          "date": "2022-12-31",
+          "capex_pct_revenue": 83.87,
+          "capex_amount": 9336000,
+          "revenue": 11131000
+        },
+        {
+          "date": "2021-12-31",
+          "capex_pct_revenue": 370.8,
+          "capex_amount": 7783000,
+          "revenue": 2099000
+        }
+      ],
+      "source": "calculated.capex / revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "capex_pct_revenue_avg": {
+      "value": 139.65,
+      "source": "calculated.average_capex_pct_revenue",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch3_financials": {
+    "market_cap": {
+      "value": "23673438000",
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_5y_series": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": 43073000
+        },
+        {
+          "date": "2023-12-31",
+          "value": 22042000
+        },
+        {
+          "date": "2022-12-31",
+          "value": 11131000
+        },
+        {
+          "date": "2021-12-31",
+          "value": 2099000
+        },
+        {
+          "date": "2020-12-31",
+          "value": 0
+        }
+      ],
+      "source": "sec_xbrl_companyfacts.us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "revenue_growth_5y_cagr": {
+      "value": null,
+      "source": "calculated.from_revenue_series",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "gross_margin_current": {
+      "value": null,
+      "source": "alphavantage_overview.GrossProfitTTM / RevenueTTM",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "operating_margin_current": {
+      "value": -776.0,
+      "source": "alphavantage_overview.OperatingMarginTTM",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period": "TTM"
+    },
+    "net_margin_current": {
+      "value": 0.0,
+      "source": "alphavantage_overview.ProfitMargin",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "period": "TTM"
+    },
+    "fcf_5y_series": {
+      "value": [
+        {
+          "date": "2024-12-31",
+          "value": -123675000
+        },
+        {
+          "date": "2023-12-31",
+          "value": -92514000
+        },
+        {
+          "date": "2022-12-31",
+          "value": -54034000
+        },
+        {
+          "date": "2021-12-31",
+          "value": -34320000
+        },
+        {
+          "date": "2020-12-31",
+          "value": -22039000
+        }
+      ],
+      "source": "calculated.operating_cf_minus_capex",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "debt_to_equity": {
+      "value": null,
+      "source": "calculated.total_debt / total_equity",
+      "unit": "ratio",
+      "extraction_status": "broken",
+      "reason": "Debt extraction fails for some companies (e.g., SOLV)"
+    },
+    "current_ratio": {
+      "value": 7.76,
+      "source": "calculated.AssetsCurrent / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "cash_and_equivalents": {
+      "value": 140067000,
+      "source": "sec_xbrl.CashAndCashEquivalentsAtCarryingValue",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-06-30"
+    },
+    "marketable_securities_current": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesCurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "marketable_securities_noncurrent": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesNoncurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "liquidity_total": {
+      "value": 140067000,
+      "source": "calculated.cash_plus_marketable_securities",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "notes": "Used in EV calculation for mega-caps"
+    },
+    "total_debt": {
+      "value": 0,
+      "source": "assumed_zero.no_debt_in_xbrl_or_10q",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "reason": "Missing XBRL tags for recently spun-off companies",
+      "note": "No debt found in XBRL or 10-Q filings; assumed zero debt (common for early-stage companies)"
+    },
+    "cash_runway_months": {
+      "value": 13.6,
+      "source": "calculated.cash / abs(fcf_ttm)",
+      "unit": "months",
+      "extraction_status": "extracted",
+      "interpretation": "Months of runway at current burn rate ($123,675,000/year)",
+      "cash_balance": 140067000.0,
+      "annual_burn": 123675000,
+      "sensitivity_analysis": {
+        "base_case": 13.6,
+        "optimistic_case": 16.0,
+        "pessimistic_case": 11.8,
+        "optimistic_burn": 105123750.0,
+        "pessimistic_burn": 142226250.0,
+        "note": "\u00b115% burn rate scenarios"
+      }
+    },
+    "pe_ratio": {
+      "value": null,
+      "source": "alphavantage_overview.PERatio",
+      "unit": "multiple",
+      "extraction_status": "pending"
+    },
+    "forward_pe_ratio": {
+      "value": null,
+      "num_analysts": null,
+      "source": "extraction_failed",
+      "unit": "multiple",
+      "extraction_status": "failed",
+      "as_of_date": null
+    },
+    "dcf_fair_value": {
+      "value": null,
+      "source": "calculated.dcf_model",
+      "unit": "USD_per_share",
+      "extraction_status": "not_applicable",
+      "reason": "DCF not meaningful with negative base FCF ($-123,675,000). Company must reach FCF breakeven before DCF valuation is appropriate."
+    },
+    "dcf_growth_rate_assumption": {
+      "value": null,
+      "source": "calculated.from_historical_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "dcf_discount_rate_assumption": {
+      "value": null,
+      "source": "calculated.wacc_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "enterprise_value": {
+      "value": 23533371000.0,
+      "source": "calculated.market_cap_plus_debt_minus_liquidity",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "roa": {
+      "value": -15.53,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "roe": {
+      "value": -18.0,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "quick_ratio": {
+      "value": 7.65,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "book_value_per_share": {
+      "value": 4.84,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "asset_turnover": {
+      "value": 0.05,
+      "source": "calculated.Revenue / AverageAssets",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "notes": "Uses average of beginning and ending period assets"
+    },
+    "working_capital": {
+      "value": 545253000,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "fcf_per_share": {
+      "value": -0.52,
+      "source": "calculated.fcf / shares_outstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted"
+    },
+    "earnings_consistency_cv": {
+      "value": 84.25,
+      "source": "calculated.coefficient_of_variation_net_income",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "interpretation": "Lower is better (more consistent)"
+    },
+    "dcf_assumptions": {
+      "growth_rate": null,
+      "discount_rate": null,
+      "terminal_growth": null,
+      "base_fcf": -123675000,
+      "shares_outstanding": 239924680,
+      "source": "n/a",
+      "extraction_status": "not_applicable",
+      "reason": "Negative base FCF"
+    },
+    "peer_valuation_multiples": {
+      "peers": [
+        {
+          "ticker": "IONQ",
+          "name": "IonQ, Inc.",
+          "ev_sales_ttm": 452.04,
+          "market_cap": 23673438000.0,
+          "revenue_ttm": 52370000.0
+        },
+        {
+          "ticker": "IBM",
+          "name": "IBM",
+          "ev_sales_ttm": 4.19,
+          "market_cap": 268622201000.0,
+          "revenue_ttm": 64040002000.0
+        },
+        {
+          "ticker": "GOOGL",
+          "name": "Google Quantum AI",
+          "ev_sales_ttm": 8.0,
+          "market_cap": 2971275624000.0,
+          "revenue_ttm": 371399000000.0
+        },
+        {
+          "ticker": "RGTI",
+          "name": "Rigetti Computing",
+          "ev_sales_ttm": 1638.62,
+          "market_cap": 12986058000.0,
+          "revenue_ttm": 7925000.0
+        }
+      ],
+      "quartiles": {
+        "ev_sales_p25": 8.0,
+        "ev_sales_p50": 452.04,
+        "ev_sales_p75": 1638.62
+      },
+      "source": "alphavantage_overview.calculated_ev_sales",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04",
+      "comparability_note": "\u26a0\ufe0f Peer set mixes pure-play companies (IONQ, RGTI) with large platform tech (IBM, GOOGL). Quartile bands may be distorted; use platform tech as narrative comps only."
+    },
+    "pb_ratio": {
+      "value": 15.14,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch4_market_sentiment": {
+    "current_price": {
+      "value": 73.28,
+      "source": "alphavantage_price_daily.latest_close",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "price_date": {
+      "value": "2025-10-03",
+      "source": "alphavantage_price_daily.latest_date",
+      "extraction_status": "extracted"
+    },
+    "analyst_target_price": {
+      "value": "64.62",
+      "source": "alphavantage_overview.AnalystTargetPrice",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "analyst_consensus_rating": {
+      "strong_buy": "1",
+      "buy": "5",
+      "hold": "2",
+      "sell": "0",
+      "strong_sell": "0",
+      "source": "alphavantage_overview.AnalystRating*",
+      "extraction_status": "extracted"
+    },
+    "short_interest_pct_float": {
+      "value": 15.67,
+      "source": "finra_or_nasdaq_short_interest",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "reason": "No reliable API integration"
+    },
+    "price_vs_50dma": {
+      "value": 48.34,
+      "source": "alphavantage_overview.50DayMovingAverage",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_50": 49.4,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "price_vs_200dma": {
+      "value": 90.14,
+      "source": "alphavantage_overview.200DayMovingAverage",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "ma_200": 38.54,
+      "interpretation": "Positive = price above MA, Negative = price below MA"
+    },
+    "eps_estimate_current_fy": {
+      "value": 2025.0,
+      "num_analysts": 3,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "eps_estimate_next_fy": {
+      "value": 2026.0,
+      "num_analysts": 3,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-04"
+    },
+    "beta": {
+      "value": 2.815,
+      "source": "gemini_search.beta",
+      "unit": "ratio",
+      "extraction_status": "extracted"
+    },
+    "52_week_high": {
+      "value": 76.13,
+      "date": "2025-09-22",
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "52_week_low": {
+      "value": 7.99,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted"
+    },
+    "recent_news_headlines": {
+      "value": [
+        {
+          "date": "2025-09-30",
+          "headline": "IonQ (NYSE:IONQ) Shares Down 4.5%",
+          "source": "Here's What Happened\" - MarketBeat"
+        },
+        {
+          "date": "2025-09-25",
+          "headline": "This Quantum Computing Stock Is Headed To Space. Should You Buy It Now?",
+          "source": "[No source name provided in search result, displayed as URL]"
+        },
+        {
+          "date": "2025-10-03",
+          "headline": "Why IonQ (IONQ) Stock Is Up Today",
+          "source": "StockStory"
+        }
+      ],
+      "source": "gemini_search.recent_news",
+      "extraction_status": "extracted",
+      "lookback_period": "30_days"
+    }
+  },
+  "ch5_ownership": {
+    "top_institutional_holders": {
+      "value": [],
+      "source": "sec_13f_filings",
+      "extraction_status": "not_implemented",
+      "reason": "No 13F integration built"
+    },
+    "insider_ownership_pct": {
+      "value": 2.972,
+      "source": "alphavantage_overview.PercentInsiders",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "institutional_ownership_pct": {
+      "value": 41.484,
+      "source": "alphavantage_overview.PercentInstitutions",
+      "unit": "percentage",
+      "extraction_status": "extracted"
+    },
+    "insider_transactions_90d": {
+      "buys": null,
+      "sells": null,
+      "source": "sec_form4_insider",
+      "extraction_status": "partial",
+      "reason": "Counts only, no dollar amounts"
+    },
+    "activist_presence": {
+      "activists": [
+        {
+          "name": "investors and significant positions in IonQ, Inc. (IONQ):",
+          "stake_pct": 7.0,
+          "objectives": "The stake positions the quantum computing company within the portfolios of one of the world's largest institutional investors.",
+          "as_of_date": "2025-06-30"
+        },
+        {
+          "name": "investors typically seek to influence the management and/or strategic direction of a company, which may not be the stated objective of all large institutional holders.",
+          "stake_pct": null,
+          "objectives": null,
+          "as_of_date": null
+        },
+        {
+          "name": "investors pushing for changes in corporate governance or strategy, but no specific activist investors with stated",
+          "stake_pct": null,
+          "objectives": null,
+          "as_of_date": null
+        }
+      ],
+      "source": "gemini_search.activist_presence",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch6_risk_swot": {
+    "risks_from_10k": {
+      "value": [
+        "**We are still in the early stages of commercial growth and have incurred significant operating losses.** Our ability to generate revenue sufficient to achieve profitability will depend heavily on the successful development and further commercialization of our quantum computing systems. We expect to continue to incur significant losses for the foreseeable future.",
+        "**Our quantum computing systems are based on a relatively new and rapidly evolving technology, and if we are unable to anticipate and respond to technological changes, our business, financial condition and operating results could be materially adversely affected.** The quantum computing field is still in its early stages, and our success will depend on our ability to keep pace"
+      ],
+      "extraction_status": "extracted",
+      "source": "gemini_search.10k_item_1a",
+      "as_of_date": "2025-10-04"
+    },
+    "strengths": {
+      "value": [
+        "Company demonstrates operational capabilities in its sector"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "weaknesses": {
+      "value": [
+        "Low return on equity (-18.0%) suggests inefficient capital utilization",
+        "Thin operating margins (-776.0%) limit profitability and flexibility"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "opportunities": {
+      "value": [
+        "Company positioned to benefit from industry growth trends"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "threats": {
+      "value": [
+        "Company exposed to typical industry cyclicality and competitive dynamics"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch7_valuation_conclusion": {
+    "dcf_value_range_low": {
+      "value": null,
+      "source": "calculated.dcf_pessimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "dcf_value_range_high": {
+      "value": null,
+      "source": "calculated.dcf_optimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "valuation_vs_price": {
+      "value": null,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": null,
+      "source": "calculated.dcf_scenarios",
+      "extraction_status": "not_applicable",
+      "reason": "Base DCF not computable due to negative FCF"
+    },
+    "bull_case_summary": {
+      "value": [
+        "Healthy liquidity with current ratio of 7.76"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "bear_case_summary": {
+      "value": [
+        "Low ROE of -18.0% suggests capital inefficiency"
+      ],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "extracted"
+    },
+    "neutral_outlook": {
+      "value": "Stock trading at $73.28. DCF valuation not applicable due to negative free cash flow. Valuation should be based on EV/Sales or EV/Gross Profit multiples relative to comparable companies. Monitor cash runway and path to FCF breakeven before applying DCF framework.",
+      "source": "synthesized.alternative_valuation_guidance",
+      "extraction_status": "extracted"
+    },
+    "recommendation": {
+      "value": "NO_RATING",
+      "source": "n/a",
+      "extraction_status": "not_applicable",
+      "reason": "DCF not computable; requires EV-based comparable valuation",
+      "interpretation": "Complete EV calculation and comp analysis before rating"
+    }
+  },
+  "provenance": {
+    "quality_gates": {
+      "passed": [
+        {
+          "gate": "SEC XBRL companyfacts retrieved",
+          "details": "CIK 0001824920 companyfacts available"
+        },
+        {
+          "gate": "Leadership identified",
+          "details": "CEO: Niccolo de Masi, CFO: Inder M. Singh"
+        },
+        {
+          "gate": "EV Bridge COMPLETE",
+          "details": "Enterprise value: $23.53B"
+        }
+      ],
+      "failed": [],
+      "warnings": [
+        {
+          "gate": "AI-sourced data present",
+          "reason": "3 field(s) extracted using Gemini AI fallback: CEO name: Niccolo de Masi, CFO name: Inder M. Singh, Business description",
+          "recommendation": "Verify AI-sourced fields from SEC filings (DEF 14A, 10-K Item 1)"
+        }
+      ]
+    }
+  }
+}

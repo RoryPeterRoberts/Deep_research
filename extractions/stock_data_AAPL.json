@@ -1,7 +1,7 @@
 {
   "meta": {
     "ticker": "AAPL",
-    "extraction_date": "2025-10-03 14:15:21",
+    "extraction_date": "2025-10-03 14:30:09",
     "cik": "0000320193"
   },
   "data_sources": {
@@ -57,18 +57,18 @@
     "key_competitors": {
       "competitors": [
         {
-          "name": "Microsoft",
+          "name": "Microsoft Corp.",
           "ticker": "MSFT",
           "rank": 1
         },
         {
-          "name": "Amazon",
-          "ticker": "AMZN",
+          "name": "Lenovo Group Ltd.",
+          "ticker": "LNVGY",
           "rank": 2
         },
         {
-          "name": "Lenovo Group",
-          "ticker": "LNVGY",
+          "name": "Sony Group Corporation",
+          "ticker": "SNE",
           "rank": 3
         }
       ],
@@ -85,13 +85,27 @@
       "as_of_date": "2023"
     },
     "total_addressable_market": {
-      "tam": 949.7,
-      "geography": "Global",
-      "source": "gemini_search.tam",
-      "unit": "USD_billions",
-      "extraction_status": "extracted",
-      "as_of_year": 2024,
-      "cagr": 2.8
+      "tam": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "industry_growth_rate": {
+      "cagr": null,
+      "period": null,
+      "geography": null,
+      "source_firm": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [],
+      "key_regulations": [],
+      "pending_changes": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "reason": "Gemini search returned UNKNOWN or unparseable response"
     },
     "brand_strength_analysis": {
       "value": {
@@ -176,33 +190,35 @@
   },
   "ch2_management": {
     "ceo_name": {
-      "value": "Timothy Donald Cook",
-      "source": "gemini_ai.fallback",
-      "extraction_status": "extracted",
-      "tenure_start_date": "2011-08-24",
-      "tenure_years": 14.1,
-      "tenure_source": "gemini_search.ceo_tenure",
-      "confidence": "medium",
-      "warning": "\u26a0\ufe0f AI-sourced CEO name; verify from SEC DEF 14A",
-      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=DEF%2014A",
-      "ai_as_of_date": "2025-10-03"
+      "value": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "tenure_start_date": null,
+      "tenure_years": null,
+      "tenure_source": null,
+      "background": {
+        "education": null,
+        "previous_roles": [],
+        "notable_achievements": null,
+        "source": "gemini_search.ceo_background"
+      },
+      "confidence": "none",
+      "reason": "DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=DEF%2014A"
     },
     "cfo_name": {
-      "value": "Kevan Parekh",
-      "source": "gemini_ai.fallback",
-      "extraction_status": "extracted",
-      "confidence": "medium",
-      "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A",
-      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=DEF%2014A",
-      "ai_as_of_date": "2025-10-03"
+      "value": null,
+      "source": "extraction_failed",
+      "extraction_status": "failed",
+      "confidence": "none",
+      "reason": "DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=DEF%2014A"
     },
     "roic_current": {
-      "value": 76.88,
+      "value": 77.24,
       "source": "calculated.nopat / invested_capital",
       "extraction_status": "extracted"
     },
     "roic_5y_avg": {
-      "value": 74.21,
+      "value": 74.56,
       "source": "calculated.5y_average_roic",
       "extraction_status": "extracted"
     },
@@ -395,7 +411,7 @@
       "extraction_status": "extracted"
     },
     "debt_to_equity": {
-      "value": 1.4,
+      "value": 1.39,
       "source": "calculated.total_debt / StockholdersEquity",
       "unit": "ratio",
       "extraction_status": "extracted",
@@ -409,35 +425,35 @@
     },
     "cash_and_equivalents": {
       "value": 36269000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_xbrl.CashAndCashEquivalentsAtCarryingValue",
       "unit": "USD",
       "extraction_status": "extracted",
       "as_of_date": "2025-06-28"
     },
     "marketable_securities_current": {
       "value": 19103000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_xbrl.MarketableSecuritiesCurrent",
       "unit": "USD",
       "extraction_status": "extracted",
       "as_of_date": "2025-06-28"
     },
     "marketable_securities_noncurrent": {
       "value": 77614000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "source": "sec_xbrl.MarketableSecuritiesNoncurrent",
       "unit": "USD",
       "extraction_status": "extracted",
       "as_of_date": "2025-06-28"
     },
     "liquidity_total": {
       "value": 132986000000,
-      "source": "calculated.cash_plus_marketable_securities.2025-07-27",
+      "source": "calculated.cash_plus_marketable_securities",
       "unit": "USD",
       "extraction_status": "extracted",
       "notes": "Used in EV calculation for mega-caps"
     },
     "total_debt": {
-      "value": 92367000000,
-      "source": "sec_10q.balance_sheet.2025-07-27",
+      "value": 91800000000,
+      "source": "sec_xbrl_companyfacts.debt_tags_combined",
       "unit": "USD",
       "extraction_status": "extracted",
       "reason": "Missing XBRL tags for recently spun-off companies",
@@ -465,7 +481,7 @@
       "as_of_date": null
     },
     "dcf_fair_value": {
-      "value": 141.45,
+      "value": 141.49,
       "source": "calculated.dcf_model",
       "unit": "USD_per_share",
       "extraction_status": "extracted"
@@ -483,7 +499,7 @@
       "extraction_status": "pending"
     },
     "enterprise_value": {
-      "value": 3775290360000.0,
+      "value": 3774723360000.0,
       "source": "calculated.market_cap_plus_debt_minus_liquidity",
       "unit": "USD",
       "extraction_status": "extracted"
@@ -624,13 +640,13 @@
       "terminal_value": 2491743012775.0,
       "pv_terminal_value": 1547176368216.0,
       "enterprise_value": 2080184027208.0,
-      "net_debt": -40619000000.0,
-      "equity_value": 2120803027208.0,
+      "net_debt": -41186000000.0,
+      "equity_value": 2121370027208.0,
       "source": "calculated.dcf_model",
       "extraction_status": "extracted"
     },
     "dcf_upside_downside": {
-      "value": -44.99,
+      "value": -44.97,
       "source": "calculated.fair_value_vs_current_price",
       "unit": "percentage",
       "extraction_status": "extracted",
@@ -778,7 +794,7 @@
     "strengths": {
       "value": [
         "Strong return on equity (128.4%) demonstrates efficient use of shareholder capital",
-        "High return on invested capital (76.9%) indicates competitive advantages and pricing power",
+        "High return on invested capital (77.2%) indicates competitive advantages and pricing power",
         "Premium gross margins (46.8%) reflect strong brand value and operational efficiency",
         "Strong and growing free cash flow generation provides financial flexibility",
         "Excellent interest coverage (26.4x) indicates low financial risk",
@@ -835,11 +851,11 @@
   "ch7_conclusion": {
     "dcf_scenario_analysis": {
       "value": {
-        "bull_case": 153.24,
-        "base_case": 141.45,
-        "bear_case": 125.23,
-        "bull_upside": -40.4,
-        "bear_downside": -51.3
+        "bull_case": 153.28,
+        "base_case": 141.49,
+        "bear_case": 125.27,
+        "bull_upside": -40.39,
+        "bear_downside": -51.28
       },
       "source": "calculated.dcf_scenarios",
       "unit": "USD_per_share",
@@ -853,7 +869,7 @@
     "bull_case_summary": {
       "value": [
         "Strong ROE of 128.4% indicates excellent capital efficiency",
-        "High ROIC of 76.9% shows competitive moat and pricing power",
+        "High ROIC of 77.2% shows competitive moat and pricing power",
         "Premium gross margin of 46.8% reflects strong brand/product differentiation",
         "Expanding margins (+8.0pp) demonstrate operating leverage",
         "Strong FCF growth of 48.3% over 4 years"
@@ -870,7 +886,7 @@
       "extraction_status": "extracted"
     },
     "neutral_outlook": {
-      "value": "Stock trading at $257.13 appears OVERVALUED vs DCF fair value of $141.45 (45.0% downside). Bull case ($153.24) offers -40.4% upside, while bear case ($125.23) presents 51.3% downside risk.",
+      "value": "Stock trading at $257.13 appears OVERVALUED vs DCF fair value of $141.49 (45.0% downside). Bull case ($153.28) offers -40.4% upside, while bear case ($125.27) presents 51.3% downside risk.",
       "source": "synthesized.dcf_vs_current_price",
       "extraction_status": "extracted"
     },
@@ -889,20 +905,16 @@
           "details": "CIK 0000320193 companyfacts available"
         },
         {
-          "gate": "Leadership identified",
-          "details": "CEO: Timothy Donald Cook, CFO: Kevan Parekh"
-        },
-        {
           "gate": "EV Bridge COMPLETE",
-          "details": "Enterprise value: $3775.29B"
+          "details": "Enterprise value: $3774.72B"
         }
       ],
       "failed": [],
       "warnings": [
         {
-          "gate": "AI-sourced data present",
-          "reason": "2 field(s) extracted using Gemini AI fallback: CEO name: Timothy Donald Cook, CFO name: Kevan Parekh",
-          "recommendation": "Verify AI-sourced fields from SEC filings (DEF 14A, 10-K Item 1)"
+          "gate": "Leadership incomplete",
+          "reason": "Could not extract CEO/CFO from DEF 14A",
+          "recommendation": "Verify names manually"
         }
       ]
     }

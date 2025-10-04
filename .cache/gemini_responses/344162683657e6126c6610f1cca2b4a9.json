@@ -1,0 +1,4 @@
+{
+  "response": "```json\n{\n  \"revenue\": 61000,\n  \"cost_of_revenue\": 35000,\n  \"operating_income\": -10171000,\n  \"net_income\": -36482000,\n  \"period_end_date\": \"2025-06-30\"\n}\n```",
+  "timestamp": "2025-10-04T15:21:59.762441"
+}
