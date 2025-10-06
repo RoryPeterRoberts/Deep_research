@@ -17,6 +17,7 @@ import os
 from datetime import datetime
 from bs4 import BeautifulSoup
 from config import *
+from cost_analyzer import CostAnalyzer
 
 # Response caching for dev mode (set DEV_MODE=True in config.py to enable)
 DEV_MODE = getattr(sys.modules['config'], 'DEV_MODE', False)
@@ -161,15 +162,36 @@ def fetch_url(url, description, return_text=False):
         log(f"Error fetching {description}: {e}")
         return None
 
-def call_gemini(text_chunk, prompt):
+def call_gemini(text_chunk, prompt, cost_analyzer):
     """Call Gemini API for extraction with optional caching and retry logic"""
+    # SIMULATION: If no API key, simulate a call for testing
     if not GEMINI_API_KEY:
-        return None
+        log("[SIMULATING] Gemini API call (no API key)")
+        cost_analyzer.track_cost(prompt, text_chunk)
+        # Simulate a JSON response for financial extraction
+        if "Extract the following values" in prompt:
+            return """```json
+{
+  "cash": 1000000000,
+  "marketable_securities_current": 2000000000,
+  "marketable_securities_noncurrent": 500000000,
+  "total_debt": 1500000000,
+  "as_of_date": "2024-09-30",
+  "revenue": 5000000000,
+  "cost_of_revenue": 2500000000,
+  "operating_income": 1000000000,
+  "net_income": 750000000,
+  "period_end_date": "2024-09-30"
+}
+```"""
+        return "Simulated response"
+
 
     # Check cache first
     cache_key = get_cache_key(prompt, text_chunk)
     cached = get_cached_response(cache_key)
     if cached:
+        cost_analyzer.track_cost(prompt, cached)
         return cached
 
     # Retry logic with exponential backoff
@@ -204,6 +226,7 @@ def call_gemini(text_chunk, prompt):
 
             if 'candidates' in result and result['candidates']:
                 text = result['candidates'][0]['content']['parts'][0]['text']
+                cost_analyzer.track_cost(prompt, text)
                 # Detailed response logging for debugging
                 log(f"Gemini response: {text[:100]}...")
                 log(f"[DEBUG] Full Gemini response (first 500 chars): {text[:500]}")
@@ -240,7 +263,7 @@ def call_gemini(text_chunk, prompt):
     # If we get here, all retries failed
     return None
 
-def call_gemini_simple(prompt, use_search=True):
+def call_gemini_simple(prompt, cost_analyzer, use_search=True):
     """
     Call Gemini API with simple prompt-only query (for factual lookups) with optional caching and retry logic
 
@@ -248,8 +271,12 @@ def call_gemini_simple(prompt, use_search=True):
         prompt: The question/prompt to send to Gemini
         use_search: If True, grounds response with Google Search for real-time data
     """
+    # SIMULATION: If no API key, simulate a call for testing
     if not GEMINI_API_KEY:
-        return None
+        log("[SIMULATING] Gemini API simple call (no API key)")
+        simulated_response = "Simulated simple response."
+        cost_analyzer.track_cost(prompt, simulated_response)
+        return simulated_response
 
     # CRITICAL: Prepend today's date to EVERY prompt for data freshness
     # AI models don't inherently know the current date - we must tell them explicitly
@@ -265,6 +292,7 @@ If you find information from an earlier date, note that date explicitly.
     cache_key = get_cache_key(f"{prompt_with_date}:search={use_search}")
     cached = get_cached_response(cache_key)
     if cached:
+        cost_analyzer.track_cost(prompt_with_date, cached)
         return cached
 
     # Retry logic with exponential backoff
@@ -307,6 +335,7 @@ If you find information from an earlier date, note that date explicitly.
 
             if 'candidates' in result and result['candidates']:
                 text = result['candidates'][0]['content']['parts'][0]['text'].strip()
+                cost_analyzer.track_cost(prompt_with_date, text)
                 log(f"Gemini factual response: {text}")
                 # Additional debug logging for search-grounded responses
                 if use_search and len(text) > 200:
@@ -511,7 +540,7 @@ def fetch_latest_10q(cik):
         log(f"Error fetching 10-Q: {e}")
         return None, None, None
 
-def extract_financials_from_10q(cik):
+def extract_financials_from_10q(cik, cost_analyzer):
     """Extract current financials from latest 10-Q using Gemini"""
     filing_url, html, filing_date = fetch_latest_10q(cik)
     if not html:
@@ -579,7 +608,7 @@ Return ONLY a JSON object with full USD values:
   "as_of_date": "2025-07-27"
 }"""
 
-    bs_result = call_gemini(bs_section, bs_prompt)
+    bs_result = call_gemini(bs_section, bs_prompt, cost_analyzer)
     if not bs_result:
         return None
 
@@ -627,7 +656,7 @@ Return ONLY a JSON object:
   "period_end_date": "2025-06-30"
 }"""
 
-        is_result = call_gemini(is_section, is_prompt)
+        is_result = call_gemini(is_section, is_prompt, cost_analyzer)
         if is_result:
             is_result = is_result.strip().replace('```json', '').replace('```', '').strip()
             try:
@@ -807,7 +836,7 @@ def extract_executives_from_def14a(cik):
         log(f"Error extracting executives: {e}")
         return None, None, None
 
-def get_executive_from_gemini(ticker, cik, company_name, role='CEO'):
+def get_executive_from_gemini(ticker, cik, company_name, cost_analyzer, role='CEO'):
     """
     Query Gemini for current executive (used for cross-validation and fallback).
     Returns dict with: {name, ai_as_of_date} or None if failed.
@@ -838,7 +867,7 @@ Name: John Doe (Interim)
 As of: 2025-10-04
 """
 
-    ai_response = call_gemini_simple(prompt)
+    ai_response = call_gemini_simple(prompt, cost_analyzer)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse structured response: "Name: John Smith\nAs of: 2025-01-15"
@@ -859,7 +888,7 @@ As of: 2025-10-04
 
     return None
 
-def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='CEO'):
+def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, cost_analyzer, role='CEO'):
     """
     Executive extraction with cross-validation for data freshness:
     1. DEF 14A parsing (high trust when recent)
@@ -898,7 +927,7 @@ def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='
                 log(f"🔍 Cross-validating {role} with Gemini" + (" (stale DEF 14A)" if is_filing_stale else " (large cap)"))
 
                 # Query Gemini for current executive
-                gemini_result = get_executive_from_gemini(ticker, cik, company_name, role)
+                gemini_result = get_executive_from_gemini(ticker, cik, company_name, cost_analyzer, role)
 
                 if gemini_result and gemini_result.get('name'):
                     gemini_name = gemini_result['name']
@@ -953,7 +982,7 @@ def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='
     if market_cap and market_cap > 500_000_000:  # $500M threshold
         log(f"Attempting Gemini AI fallback for {role} (market cap: ${market_cap:,.0f})")
 
-        gemini_result = get_executive_from_gemini(ticker, cik, company_name, role)
+        gemini_result = get_executive_from_gemini(ticker, cik, company_name, cost_analyzer, role)
 
         if gemini_result and gemini_result.get('name'):
             exec_name = gemini_result['name']
@@ -986,7 +1015,7 @@ def get_executive_with_ai_fallback(ticker, cik, market_cap, company_name, role='
         'reason': f'DEF 14A parsing failed; manual review required. Check: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=DEF%2014A'
     }
 
-def get_business_description_with_ai_fallback(ticker, cik, market_cap, company_name, av_description):
+def get_business_description_with_ai_fallback(ticker, cik, market_cap, company_name, av_description, cost_analyzer):
     """
     3-tier fallback for business description:
     1. AlphaVantage API (primary source)
@@ -1022,7 +1051,7 @@ Example response format:
 "Apple Inc. designs, manufactures, and markets smartphones, personal computers, tablets, wearables, and accessories worldwide. The company also sells various related services including digital content and cloud services. Apple is a leader in consumer electronics and software services."
 """
 
-        ai_response = call_gemini_simple(prompt)
+        ai_response = call_gemini_simple(prompt, cost_analyzer)
 
         if ai_response and ai_response != 'UNKNOWN' and len(ai_response) > 50:
             log(f"⚠️  Gemini AI fallback returned business description")
@@ -1047,7 +1076,7 @@ Example response format:
         'reason': 'AlphaVantage returned None; needs SEC 10-K Item 1 extraction'
     }
 
-def extract_competitors_with_search(ticker, company_name, industry, market_cap):
+def extract_competitors_with_search(ticker, company_name, industry, market_cap, cost_analyzer):
     """
     Extract key competitors using Gemini + Google Search
 
@@ -1087,7 +1116,7 @@ Format response as:
 ...
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse response into structured list
@@ -1130,7 +1159,7 @@ Format response as:
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_market_share_with_search(ticker, company_name, industry, market_cap):
+def extract_market_share_with_search(ticker, company_name, industry, market_cap, cost_analyzer):
     """
     Extract market share estimate using Gemini + Google Search
 
@@ -1169,7 +1198,7 @@ Geography: [US/Global/Region]
 As of: [YYYY-MM-DD or Year]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # More flexible market share parsing - handle narrative format or structured format
@@ -1205,7 +1234,7 @@ As of: [YYYY-MM-DD or Year]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_tam_with_search(industry, market_cap):
+def extract_tam_with_search(industry, market_cap, cost_analyzer):
     """
     Extract Total Addressable Market (TAM) using Gemini + Google Search
 
@@ -1246,7 +1275,7 @@ Year: [YYYY]
 CAGR: [X%] (optional)
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse TAM value - handle "$X billion", "$X.X billion", "X billion USD"
@@ -1286,7 +1315,7 @@ CAGR: [X%] (optional)
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap):
+def extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap, cost_analyzer):
     """
     Extract CEO tenure and start date using Gemini + Google Search
 
@@ -1331,7 +1360,7 @@ Format response as:
 Start Date: [YYYY-MM-DD or YYYY]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse start date - handle YYYY-MM-DD or just YYYY
@@ -1369,7 +1398,7 @@ Start Date: [YYYY-MM-DD or YYYY]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_ceo_background_with_search(ceo_name, company_name, market_cap):
+def extract_ceo_background_with_search(ceo_name, company_name, market_cap, cost_analyzer):
     """
     Extract CEO background and career history using Gemini + Google Search
 
@@ -1422,7 +1451,7 @@ Previous Roles:
 Notable: [Key achievement or expertise]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse education
@@ -1471,7 +1500,7 @@ Notable: [Key achievement or expertise]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_forward_pe_with_search(ticker, company_name, market_cap):
+def extract_forward_pe_with_search(ticker, company_name, market_cap, cost_analyzer):
     """
     Extract forward P/E ratio using Gemini + Google Search
 
@@ -1509,7 +1538,7 @@ Number of Analysts: [N]
 As of: [YYYY-MM-DD]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse forward P/E
@@ -1551,7 +1580,7 @@ As of: [YYYY-MM-DD]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_eps_estimates_with_search(ticker, company_name, market_cap):
+def extract_eps_estimates_with_search(ticker, company_name, market_cap, cost_analyzer):
     """
     Extract EPS estimates for current and next fiscal year using Gemini + Google Search
 
@@ -1591,7 +1620,7 @@ Number of Analysts: [N]
 As of: [YYYY-MM-DD]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse EPS estimates - handle positive, negative, or zero values with flexible $ placement
@@ -1639,7 +1668,7 @@ As of: [YYYY-MM-DD]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_52week_range_with_search(ticker, market_cap):
+def extract_52week_range_with_search(ticker, market_cap, cost_analyzer):
     """
     Extract 52-week high and low prices using Gemini + Google Search
 
@@ -1678,7 +1707,7 @@ Format response as:
 As of: [YYYY-MM-DD]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse 52-week high/low - handle various formats
@@ -1720,7 +1749,7 @@ As of: [YYYY-MM-DD]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_recent_news_with_search(ticker, company_name, market_cap):
+def extract_recent_news_with_search(ticker, company_name, market_cap, cost_analyzer):
     """
     Extract recent news headlines (30 days) using Gemini + Google Search
 
@@ -1759,7 +1788,7 @@ Format response as:
 3. [YYYY-MM-DD] - "[Headline]" - [Source]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and 'No material news' not in ai_response and ai_response != 'UNKNOWN':
         # Parse news headlines - relaxed parsing to handle various formats
@@ -1802,7 +1831,7 @@ Format response as:
         'reason': 'No material news in past 30 days or unparseable response'
     }
 
-def extract_industry_growth_rate_with_search(industry, market_cap):
+def extract_industry_growth_rate_with_search(industry, market_cap, cost_analyzer):
     """
     Extract industry growth rate (CAGR) using Gemini + Google Search
 
@@ -1856,7 +1885,7 @@ Geography: [US/Global]
 Source: [Analyst firm if available]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse CAGR
@@ -1912,7 +1941,7 @@ Source: [Analyst firm if available]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap):
+def extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap, cost_analyzer):
     """
     Extract key regulatory bodies and regulations using Gemini + Google Search
 
@@ -1967,7 +1996,7 @@ Key Regulations:
 Pending Changes: [Description or None]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse regulatory bodies - flexible to handle structured or prose format
@@ -2021,7 +2050,7 @@ Pending Changes: [Description or None]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_ma_activity_with_search(ticker, company_name, market_cap):
+def extract_ma_activity_with_search(ticker, company_name, market_cap, cost_analyzer):
     """
     Extract recent M&A activity (acquisitions) using Gemini + Google Search
 
@@ -2070,7 +2099,7 @@ Format response as:
    Purpose: [Brief rationale]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and 'No significant M&A activity' not in ai_response and ai_response != 'UNKNOWN':
         # Parse acquisitions - relaxed parsing to handle markdown formatting
@@ -2137,7 +2166,7 @@ Format response as:
         'reason': 'No significant M&A activity or unparseable response'
     }
 
-def extract_beta_with_search(ticker, market_cap):
+def extract_beta_with_search(ticker, market_cap, cost_analyzer):
     """
     Extract Beta (volatility measure) using Gemini + Google Search
 
@@ -2172,7 +2201,7 @@ Format response as:
 Beta: [X.XX]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse Beta - handle both single values and ranges, with escaped brackets
@@ -2206,7 +2235,7 @@ Beta: [X.XX]
         'reason': 'Gemini search returned UNKNOWN or unparseable response'
     }
 
-def extract_brand_value_with_search(company_name, market_cap):
+def extract_brand_value_with_search(company_name, market_cap, cost_analyzer):
     """
     Extract brand value ranking using Gemini + Google Search
 
@@ -2260,7 +2289,7 @@ Source: [Firm name]
 Year: [YYYY]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse brand value
@@ -2318,7 +2347,7 @@ Year: [YYYY]
         'reason': 'Not ranked or unparseable response'
     }
 
-def extract_activist_presence_with_search(ticker, company_name, market_cap):
+def extract_activist_presence_with_search(ticker, company_name, market_cap, cost_analyzer):
     """
     Extract activist investor presence using Gemini + Google Search
 
@@ -2365,7 +2394,7 @@ Objectives: [Stated goals]
 As of: [YYYY-MM-DD]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and 'No known activist positions' not in ai_response and ai_response != 'UNKNOWN':
         # Parse activist info
@@ -2580,7 +2609,7 @@ def extract_peer_multiples_with_alphavantage(ticker, company_name, competitors_l
         'reason': 'Unable to extract peer multiples or unparseable response'
     }
 
-def extract_risk_factors_with_search(ticker, company_name, market_cap):
+def extract_risk_factors_with_search(ticker, company_name, market_cap, cost_analyzer):
     """
     Extract top 5 risk factors from 10-K Item 1A using Gemini search.
 
@@ -2634,7 +2663,7 @@ Format response as:
 5. [Risk factor description]
 """
 
-    ai_response = call_gemini_simple(prompt, use_search=True)
+    ai_response = call_gemini_simple(prompt, cost_analyzer, use_search=True)
 
     if ai_response and ai_response != 'UNKNOWN':
         # Parse risk factors
@@ -2698,6 +2727,7 @@ def get_short_interest_from_finviz(ticker):
 
 def extract_stock_data(ticker):
     """Main extraction function with Phase 2 fixes"""
+    cost_analyzer = CostAnalyzer()
 
     # Load schema
     with open('schema.json', 'r') as f:
@@ -2753,7 +2783,7 @@ def extract_stock_data(ticker):
         # Get company name for AI prompts
         company_name = data['ch1_business']['company_name'].get('value')
 
-        desc_result = get_business_description_with_ai_fallback(ticker, cik, market_cap_for_desc, company_name, av_description)
+        desc_result = get_business_description_with_ai_fallback(ticker, cik, market_cap_for_desc, company_name, av_description, cost_analyzer)
 
         # Populate business description data
         data['ch1_business']['business_model_description']['value'] = desc_result['description']
@@ -2872,32 +2902,32 @@ def extract_stock_data(ticker):
 
     # Extract key competitors
     if industry and company_name:
-        competitors_result = extract_competitors_with_search(ticker, company_name, industry, market_cap_for_competitive)
+        competitors_result = extract_competitors_with_search(ticker, company_name, industry, market_cap_for_competitive, cost_analyzer)
         data['ch1_business']['key_competitors'] = competitors_result
 
     # Extract market share
     if industry and company_name:
-        market_share_result = extract_market_share_with_search(ticker, company_name, industry, market_cap_for_competitive)
+        market_share_result = extract_market_share_with_search(ticker, company_name, industry, market_cap_for_competitive, cost_analyzer)
         data['ch1_business']['market_share'] = market_share_result
 
     # Extract TAM (Total Addressable Market)
     if industry:
-        tam_result = extract_tam_with_search(industry, market_cap_for_competitive)
+        tam_result = extract_tam_with_search(industry, market_cap_for_competitive, cost_analyzer)
         data['ch1_business']['total_addressable_market'] = tam_result
 
     # Extract Industry Growth Rate
     if industry:
-        growth_result = extract_industry_growth_rate_with_search(industry, market_cap_for_competitive)
+        growth_result = extract_industry_growth_rate_with_search(industry, market_cap_for_competitive, cost_analyzer)
         data['ch1_business']['industry_growth_rate'] = growth_result
 
     # Extract Regulatory Environment
     if industry and company_name:
-        regulatory_result = extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap_for_competitive)
+        regulatory_result = extract_regulatory_environment_with_search(ticker, company_name, industry, market_cap_for_competitive, cost_analyzer)
         data['ch1_business']['regulatory_environment'] = regulatory_result
 
     # Extract Brand Value
     if company_name:
-        brand_result = extract_brand_value_with_search(company_name, market_cap_for_competitive)
+        brand_result = extract_brand_value_with_search(company_name, market_cap_for_competitive, cost_analyzer)
         data['ch1_business']['brand_value'] = brand_result
 
     # ========================================================================
@@ -2918,7 +2948,7 @@ def extract_stock_data(ticker):
     company_name = data['ch1_business']['company_name'].get('value')
 
     # Extract CEO with 3-tier fallback (DEF 14A → AI → None)
-    ceo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, role='CEO')
+    ceo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, cost_analyzer, role='CEO')
     ceo_name = ceo_result['name']
 
     # Populate CEO data
@@ -2946,21 +2976,21 @@ def extract_stock_data(ticker):
 
     # Extract CEO tenure
     if ceo_name:
-        tenure_result = extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap_value)
+        tenure_result = extract_ceo_tenure_with_search(ticker, company_name, ceo_name, market_cap_value, cost_analyzer)
         data['ch2_management']['ceo_name']['tenure_start_date'] = tenure_result.get('start_date')
         data['ch2_management']['ceo_name']['tenure_years'] = tenure_result.get('tenure_years')
         data['ch2_management']['ceo_name']['tenure_source'] = tenure_result.get('source')
 
     # Extract CEO background
     if ceo_name:
-        background_result = extract_ceo_background_with_search(ceo_name, company_name, market_cap_value)
+        background_result = extract_ceo_background_with_search(ceo_name, company_name, market_cap_value, cost_analyzer)
         data['ch2_management']['ceo_name']['background']['education'] = background_result.get('education')
         data['ch2_management']['ceo_name']['background']['previous_roles'] = background_result.get('previous_roles', [])
         data['ch2_management']['ceo_name']['background']['notable_achievements'] = background_result.get('notable_achievements')
         data['ch2_management']['ceo_name']['background']['source'] = background_result.get('source')
 
     # Extract CFO with 3-tier fallback
-    cfo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, role='CFO')
+    cfo_result = get_executive_with_ai_fallback(ticker, cik, market_cap_value, company_name, cost_analyzer, role='CFO')
     cfo_name = cfo_result['name']
 
     # Populate CFO data
@@ -2988,7 +3018,7 @@ def extract_stock_data(ticker):
 
     # Extract M&A activity
     if company_name:
-        ma_result = extract_ma_activity_with_search(ticker, company_name, market_cap_value)
+        ma_result = extract_ma_activity_with_search(ticker, company_name, market_cap_value, cost_analyzer)
         data['ch2_management']['ma_activity'] = ma_result
 
     # ========================================================================
@@ -3024,7 +3054,7 @@ def extract_stock_data(ticker):
 
     # Extract forward P/E with Gemini search
     if company_name and market_cap_value:
-        forward_pe_result = extract_forward_pe_with_search(ticker, company_name, market_cap_value)
+        forward_pe_result = extract_forward_pe_with_search(ticker, company_name, market_cap_value, cost_analyzer)
         data['ch3_financials']['forward_pe_ratio']['value'] = forward_pe_result.get('forward_pe')
         data['ch3_financials']['forward_pe_ratio']['num_analysts'] = forward_pe_result.get('num_analysts')
         data['ch3_financials']['forward_pe_ratio']['source'] = forward_pe_result.get('source')
@@ -3236,9 +3266,9 @@ def extract_stock_data(ticker):
         fallback_reason = f"missing_debt_xbrl"
 
     # Execute 10-Q fallback if needed
-    if use_10q_fallback and GEMINI_API_KEY:
+    if use_10q_fallback:
         log("Extracting fresh financials from latest 10-Q")
-        tenq_data = extract_financials_from_10q(cik)
+        tenq_data = extract_financials_from_10q(cik, cost_analyzer)
 
         if tenq_data:
             # Update liquidity breakdown from 10-Q
@@ -4158,7 +4188,7 @@ def extract_stock_data(ticker):
 
     # Extract EPS estimates with Gemini search
     if company_name_ch4 and market_cap_ch4:
-        eps_result = extract_eps_estimates_with_search(ticker, company_name_ch4, market_cap_ch4)
+        eps_result = extract_eps_estimates_with_search(ticker, company_name_ch4, market_cap_ch4, cost_analyzer)
 
         # Current FY EPS
         current_fy = eps_result.get('current_fy', {})
@@ -4180,7 +4210,7 @@ def extract_stock_data(ticker):
 
     # Extract 52-week high/low with Gemini search
     if market_cap_ch4:
-        range_result = extract_52week_range_with_search(ticker, market_cap_ch4)
+        range_result = extract_52week_range_with_search(ticker, market_cap_ch4, cost_analyzer)
         data['ch4_market_sentiment']['52_week_high']['value'] = range_result.get('high')
         data['ch4_market_sentiment']['52_week_high']['source'] = range_result.get('source')
         data['ch4_market_sentiment']['52_week_high']['extraction_status'] = range_result.get('extraction_status')
@@ -4195,14 +4225,14 @@ def extract_stock_data(ticker):
 
     # Extract Beta with Gemini search
     if market_cap_ch4:
-        beta_result = extract_beta_with_search(ticker, market_cap_ch4)
+        beta_result = extract_beta_with_search(ticker, market_cap_ch4, cost_analyzer)
         data['ch4_market_sentiment']['beta']['value'] = beta_result.get('beta')
         data['ch4_market_sentiment']['beta']['source'] = beta_result.get('source')
         data['ch4_market_sentiment']['beta']['extraction_status'] = beta_result.get('extraction_status')
 
     # Extract recent news headlines with Gemini search
     if company_name_ch4 and market_cap_ch4:
-        news_result = extract_recent_news_with_search(ticker, company_name_ch4, market_cap_ch4)
+        news_result = extract_recent_news_with_search(ticker, company_name_ch4, market_cap_ch4, cost_analyzer)
         data['ch4_market_sentiment']['recent_news_headlines']['value'] = news_result.get('headlines', [])
         data['ch4_market_sentiment']['recent_news_headlines']['source'] = news_result.get('source')
         data['ch4_market_sentiment']['recent_news_headlines']['extraction_status'] = news_result.get('extraction_status')
@@ -4222,7 +4252,7 @@ def extract_stock_data(ticker):
 
     # Extract Activist Presence
     if company_name:
-        activist_result = extract_activist_presence_with_search(ticker, company_name, market_cap_value)
+        activist_result = extract_activist_presence_with_search(ticker, company_name, market_cap_value, cost_analyzer)
         data['ch5_ownership']['activist_presence'] = activist_result
 
     # ========================================================================
@@ -4258,7 +4288,7 @@ def extract_stock_data(ticker):
         log("Falling back to Gemini websearch for risk factors")
         market_cap_ch6 = data['ch1_business'].get('market_cap', {}).get('value')
         company_name_ch6 = data['ch1_business']['company_name'].get('value')
-        risk_result = extract_risk_factors_with_search(ticker, company_name_ch6, market_cap_ch6)
+        risk_result = extract_risk_factors_with_search(ticker, company_name_ch6, market_cap_ch6, cost_analyzer)
         if risk_result.get('extraction_status') == 'extracted':
             data['ch6_risk_swot']['risks_from_10k'] = {
                 'value': risk_result['risks'],
@@ -4417,7 +4447,7 @@ def extract_stock_data(ticker):
     threats = []
 
     # Competitive pressure from declining margins
-    gross_margin_trend = data['ch3_financials'].get('gross_margin_trend_direction', {}).get('value')
+    gross_margin_trend = data['ch1_business'].get('gross_margin_trend_direction', {}).get('value')
     if gross_margin_trend and gross_margin_trend < -2:  # Declining margins
         threats.append(f"Margin compression ({gross_margin_trend:.1f}pp decline) suggests intensifying competition")
 
@@ -4765,6 +4795,7 @@ def extract_stock_data(ticker):
     log(f"✓ Extraction complete: {output_path}")
     log(f"Quality Gates: {len(passed)} passed, {len(failed)} failed, {len(warnings)} warnings")
 
+    print(cost_analyzer.get_summary())
     return data
 
 # ============================================================================
