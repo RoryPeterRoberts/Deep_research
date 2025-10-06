@@ -8,6 +8,22 @@
 python3 extract.py MSFT
 ```
 
+## Generating a PDF Report
+
+First, ensure you have all the required dependencies installed:
+
+```bash
+pip install -r requirements.txt
+```
+
+Then, to generate a PDF report for a specific stock ticker, run the `presenter.py` script. The script will use the JSON data from the `extractions/` directory.
+
+```bash
+python3 presenter.py MSFT
+```
+
+The generated report will be saved in the `reports/` directory with a filename like `stock_report_MSFT.pdf`.
+
 ## Features
 
 ### Phase 2 Core (Implemented ✅)
