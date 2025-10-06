@@ -1,0 +1,651 @@
+{
+  "meta": {
+    "ticker": "NVDA",
+    "extraction_date": "2025-10-06 19:06:56",
+    "cik": "0001045810"
+  },
+  "data_sources": {
+    "alphavantage_overview": "https://www.alphavantage.co/query?function=OVERVIEW&symbol={ticker}&apikey={key}",
+    "alphavantage_price_daily": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED&symbol={ticker}&apikey={key}",
+    "sec_xbrl_companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+    "sec_submissions": "https://data.sec.gov/submissions/CIK{cik}.json",
+    "sec_form4_insider": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}&type=4&owner=only&count=100"
+  },
+  "ch1_business": {
+    "company_name": {
+      "value": "NVIDIA CORP",
+      "source": "sec_submissions.name",
+      "extraction_status": "pending"
+    },
+    "ticker_symbol": {
+      "value": null,
+      "source": "alphavantage_overview.Symbol",
+      "extraction_status": "pending"
+    },
+    "analysis_date": {
+      "value": null,
+      "source": "system.current_date",
+      "extraction_status": "pending"
+    },
+    "business_model_description": {
+      "value": null,
+      "source": "alphavantage_overview.Description",
+      "extraction_status": "extracted",
+      "description": "NVIDIA Corporation is a leading American multinational technology company headquartered in Santa Clara, California, specializing in the design and manufacture of advanced graphics processing units (GPUs) primarily for gaming and professional applications. Renowned for its pioneering work in visual computing and AI technologies, NVIDIA also develops System on a Chip (SoC) solutions for mobile computing and automotive sectors, positioning itself at the forefront of innovation in autonomous driving and AI-driven applications. With a robust portfolio that spans across gaming, data centers, and AI infrastructure, NVIDIA continues to drive significant advancements in technology, catering to a rapidly evolving market landscape.",
+      "confidence": "high",
+      "as_of_date": "2025-10-06"
+    },
+    "sector": {
+      "value": "TECHNOLOGY",
+      "source": "alphavantage_overview.Sector",
+      "extraction_status": "pending"
+    },
+    "industry": {
+      "value": "SEMICONDUCTORS",
+      "source": "alphavantage_overview.Industry",
+      "extraction_status": "pending"
+    },
+    "market_cap": {
+      "value": 4567983981000.0,
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "exchange": {
+      "value": "NASDAQ",
+      "source": "alphavantage_overview.Exchange",
+      "extraction_status": "pending"
+    },
+    "key_competitors": {
+      "competitors": [
+        {
+          "name": "Advanced Micro Devices",
+          "ticker": "AMD",
+          "rank": 1
+        },
+        {
+          "name": "Intel",
+          "ticker": "INTC",
+          "rank": 2
+        },
+        {
+          "name": "Google",
+          "ticker": "GOOG",
+          "rank": 3
+        }
+      ],
+      "source": "gemini_search.competitors",
+      "extraction_status": "extracted",
+      "as_of_date": "2025-10-06"
+    },
+    "market_share": {
+      "market_share": 80.0,
+      "geography": "Global",
+      "source": "gemini_search.market_share",
+      "unit": "percentage",
+      "extraction_status": "extracted",
+      "as_of_date": "October 6, 2025"
+    },
+    "total_addressable_market": {
+      "tam": 755.28,
+      "geography": "Global",
+      "source": "gemini_search.tam",
+      "unit": "USD_billions",
+      "extraction_status": "extracted",
+      "as_of_year": 2025,
+      "cagr": 15.4
+    },
+    "industry_growth_rate": {
+      "cagr": 6.25,
+      "period": "2025-2030",
+      "geography": "Global",
+      "source_firm": "Mordor Intelligence",
+      "source": "gemini_search.industry_growth",
+      "extraction_status": "extracted"
+    },
+    "regulatory_environment": {
+      "regulatory_bodies": [
+        "U.S. Department of Commerce",
+        "State Administration for Market Regulation (SAMR) (China)",
+        "U.S. Securities and Exchange Commission (SEC)"
+      ],
+      "key_regulations": [
+        "U.S. Export Controls"
+      ],
+      "pending_changes": "relevant to NVIDIA CORP's operations in the semiconductor industry:",
+      "source": "gemini_search.regulatory_environment",
+      "extraction_status": "extracted"
+    },
+    "brand_value": {
+      "brand_value_billions": 87.9,
+      "global_rank": 9,
+      "source_firm": "Brand Finance",
+      "year": 2025,
+      "source": "gemini_search.brand_value",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch2_management": {
+    "ceo_name": {
+      "value": null,
+      "source": "gemini_search.ceo_tenure",
+      "extraction_status": "extracted",
+      "tenure_start_date": null,
+      "tenure_years": 32.8,
+      "tenure_source": null,
+      "background": {
+        "education": "Master of Science in Electrical Engineering from Stanford University (1992)",
+        "previous_roles": [
+          {
+            "period": "1993",
+            "role": "** Various positions at LSI Logic Corp."
+          },
+          {
+            "period": "1985",
+            "role": "** Microprocessor Designer at Advanced Micro Devices (AMD)"
+          }
+        ],
+        "notable_achievements": "While at LSI Logic, Huang held the position of Director of Coreware, where he was responsible for key projects in microprocessor design and system integration.",
+        "source": "gemini_search.ceo_background",
+        "extraction_status": "extracted"
+      },
+      "name": "Jensen Huang",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CEO name; verify from SEC DEF 14A and recent press releases for leadership changes",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=DEF%2014A",
+      "data_freshness_note": "Google Search results may lag recent leadership transitions. Check company IR site for latest announcements.",
+      "ai_as_of_date": "2025-10-06",
+      "start_date": "1993"
+    },
+    "cfo_name": {
+      "value": null,
+      "source": "gemini_ai.fallback",
+      "extraction_status": "extracted",
+      "name": "Colette Kress",
+      "confidence": "medium",
+      "warning": "\u26a0\ufe0f AI-sourced CFO name; verify from SEC DEF 14A and recent press releases for leadership changes",
+      "verification_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=DEF%2014A",
+      "data_freshness_note": "Google Search results may lag recent leadership transitions. Check company IR site for latest announcements.",
+      "ai_as_of_date": "2025-10-06"
+    },
+    "roic_current": {
+      "value": null,
+      "source": "calculated.net_income / invested_capital",
+      "extraction_status": "pending"
+    },
+    "roic_5y_avg": {
+      "value": null,
+      "source": "calculated.5y_average_roic",
+      "extraction_status": "pending"
+    },
+    "ma_activity": {
+      "acquisitions": [
+        {
+          "year": "2024",
+          "target": "Run:ai",
+          "price_usd_millions": null,
+          "purpose": "To enhance NVIDIA's AI infrastructure platform. Run:ai operates a platform on Kubernetes, which serves as the orchestration layer for modern AI and cloud infrastructure, allowing customers to access GPU solutions anywhere through a single fabric, improving utilization, infrastructure management, and flexibility."
+        },
+        {
+          "year": "2024",
+          "target": "Deci AI",
+          "price_usd_millions": null,
+          "purpose": "To bolster NVIDIA's AI capabilities, particularly in neural architecture search (NAS). Deci AI automates the design of deep learning models to enhance performance."
+        },
+        {
+          "year": "2025",
+          "target": "Gretel Technologies",
+          "price_usd_millions": null,
+          "purpose": null
+        }
+      ],
+      "source": "gemini_search.ma_activity",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch3_financials": {
+    "market_cap": {
+      "value": null,
+      "source": "alphavantage_overview.MarketCapitalization",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "revenue_5y_series": {
+      "value": [
+        {
+          "date": "2022-01-30",
+          "value": 26914000000
+        },
+        {
+          "date": "2021-01-31",
+          "value": 16675000000
+        },
+        {
+          "date": "2020-01-26",
+          "value": 10918000000
+        },
+        {
+          "date": "2019-10-27",
+          "value": 3014000000
+        },
+        {
+          "date": "2019-07-28",
+          "value": 2579000000
+        }
+      ],
+      "source": "sec_xbrl_companyfacts.us-gaap:Revenues",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "revenue_growth_5y_cagr": {
+      "value": null,
+      "source": "calculated.from_revenue_series",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "gross_margin_current": {
+      "value": null,
+      "source": "alphavantage_overview.GrossProfitTTM / RevenueTTM",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "operating_margin_current": {
+      "value": null,
+      "source": "alphavantage_overview.OperatingMarginTTM",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "net_margin_current": {
+      "value": null,
+      "source": "alphavantage_overview.ProfitMargin",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "fcf_5y_series": {
+      "value": null,
+      "source": "sec_xbrl_companyfacts.calculated_fcf",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "debt_to_equity": {
+      "value": null,
+      "source": "calculated.total_debt / total_equity",
+      "unit": "ratio",
+      "extraction_status": "broken",
+      "reason": "Debt extraction fails for some companies (e.g., SOLV)"
+    },
+    "current_ratio": {
+      "value": 4.21,
+      "source": "sec_xbrl_companyfacts.CurrentAssets / CurrentLiabilities",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
+    "roa": {
+      "value": 32.11,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "roe": {
+      "value": 45.14,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "quick_ratio": {
+      "value": 3.6,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
+    "book_value_per_share": {
+      "value": 4.1,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "working_capital": {
+      "value": null,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "pb_ratio": {
+      "value": 45.76,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
+    "dividend_yield": {
+      "value": null,
+      "source": "calculated.annual_dividend / current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "fcf_yield": {
+      "value": null,
+      "source": "calculated.fcf / market_cap",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "interest_coverage_ratio": {
+      "value": null,
+      "source": "calculated.EBIT / InterestExpense",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
+    "cash_and_equivalents": {
+      "value": null,
+      "source": "sec_xbrl_companyfacts.us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "marketable_securities_current": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesCurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "marketable_securities_noncurrent": {
+      "value": null,
+      "source": "sec_10q.balance_sheet or sec_xbrl_companyfacts.us-gaap:MarketableSecuritiesNoncurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "liquidity_total": {
+      "value": null,
+      "source": "calculated.cash + marketable_securities",
+      "unit": "USD",
+      "extraction_status": "pending",
+      "notes": "Used in EV calculation for mega-caps"
+    },
+    "total_debt": {
+      "value": null,
+      "source": "sec_xbrl_companyfacts.debt_tags_combined",
+      "unit": "USD",
+      "extraction_status": "broken",
+      "reason": "Missing XBRL tags for recently spun-off companies"
+    },
+    "cash_runway_months": {
+      "value": null,
+      "source": "calculated.cash / abs(fcf_ttm)",
+      "unit": "months",
+      "extraction_status": "pending",
+      "notes": "Only computed for negative-FCF companies"
+    },
+    "pe_ratio": {
+      "value": null,
+      "source": "alphavantage_overview.PERatio",
+      "unit": "multiple",
+      "extraction_status": "pending"
+    },
+    "forward_pe_ratio": {
+      "value": null,
+      "num_analysts": null,
+      "source": "gemini_search.forward_pe",
+      "unit": "multiple",
+      "extraction_status": "pending",
+      "as_of_date": null
+    },
+    "dcf_fair_value": {
+      "value": null,
+      "source": "calculated.dcf_model",
+      "unit": "USD_per_share",
+      "extraction_status": "pending",
+      "notes": "Only if FCF > 0"
+    },
+    "dcf_growth_rate_assumption": {
+      "value": null,
+      "source": "calculated.from_historical_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "dcf_discount_rate_assumption": {
+      "value": null,
+      "source": "calculated.wacc_or_default",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "ch4_market_sentiment": {
+    "current_price": {
+      "value": 187.62,
+      "source": "alphavantage_price_daily.latest_close",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "price_date": {
+      "value": "2025-10-03",
+      "source": "alphavantage_price_daily.latest_date",
+      "extraction_status": "pending"
+    },
+    "analyst_target_price": {
+      "value": "213.99",
+      "source": "alphavantage_overview.AnalystTargetPrice",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "analyst_consensus_rating": {
+      "strong_buy": "11",
+      "buy": "48",
+      "hold": "4",
+      "sell": "1",
+      "strong_sell": "0",
+      "source": "alphavantage_overview.AnalystRating*",
+      "extraction_status": "pending"
+    },
+    "short_interest_pct_float": {
+      "value": 0.93,
+      "source": "finra_or_nasdaq_short_interest",
+      "unit": "percentage",
+      "extraction_status": "broken",
+      "reason": "No reliable API integration"
+    },
+    "price_vs_50dma": {
+      "value": null,
+      "source": "alphavantage_overview.50DayMovingAverage",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "price_vs_200dma": {
+      "value": null,
+      "source": "alphavantage_overview.200DayMovingAverage",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "eps_estimate_current_fy": {
+      "value": 2.77,
+      "num_analysts": 46,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "today, October 6, 2025:"
+    },
+    "eps_estimate_next_fy": {
+      "value": 3.98,
+      "num_analysts": 46,
+      "source": "gemini_search.eps_estimates",
+      "unit": "USD_per_share",
+      "extraction_status": "extracted",
+      "as_of_date": "today, October 6, 2025:"
+    },
+    "beta": {
+      "value": null,
+      "source": "gemini_search.beta",
+      "unit": "ratio",
+      "extraction_status": "extracted",
+      "beta": 1.97
+    },
+    "52_week_high": {
+      "value": null,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "high": 191.05,
+      "low": 86.62,
+      "high_date": "2025-10-01",
+      "low_date": "2025-04-07"
+    },
+    "52_week_low": {
+      "value": null,
+      "date": null,
+      "source": "gemini_search.52week_range",
+      "unit": "USD",
+      "extraction_status": "extracted",
+      "high": 191.05,
+      "low": 86.62,
+      "high_date": "2025-10-01",
+      "low_date": "2025-04-07"
+    },
+    "recent_news_headlines": {
+      "value": [],
+      "source": "gemini_search.recent_news",
+      "extraction_status": "extracted",
+      "lookback_period": "30_days",
+      "headlines": [
+        {
+          "date": "2025-09-22",
+          "headline": "OpenAI and NVIDIA Announce Strategic Partnership to Deploy 10 Gigawatts of NVIDIA Systems",
+          "source": "NVIDIA Corporation"
+        },
+        {
+          "date": "2025-09-18",
+          "headline": "NVIDIA Announces \u00a32 Billion Investment in the United Kingdom AI Startup Ecosystem",
+          "source": "NVIDIA Corporation"
+        }
+      ]
+    }
+  },
+  "ch5_ownership": {
+    "top_institutional_holders": {
+      "value": [],
+      "source": "sec_13f_filings",
+      "extraction_status": "not_implemented",
+      "reason": "No 13F integration built"
+    },
+    "insider_ownership_pct": {
+      "value": 4.326,
+      "source": "alphavantage_overview.PercentInsiders",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "institutional_ownership_pct": {
+      "value": 68.959,
+      "source": "alphavantage_overview.PercentInstitutions",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "insider_transactions_90d": {
+      "buys": null,
+      "sells": null,
+      "source": "sec_form4_insider",
+      "extraction_status": "partial",
+      "reason": "Counts only, no dollar amounts"
+    },
+    "activist_presence": {
+      "activists": [
+        {
+          "name": "investors in NVIDIA CORP (NVDA):",
+          "stake_pct": null,
+          "objectives": null,
+          "as_of_date": null
+        },
+        {
+          "name": "Elliott Investment Management",
+          "stake_pct": null,
+          "objectives": "Believes NVIDIA is in \"bubble land\" and that AI is overhyped. They believe AI applications are \"never going to be cost-efficient, are never going to actually work right, will take up too much energy, or will prove to be untrustworthy\" and that the technology has not delivered \"value commensurate with the hype\".",
+          "as_of_date": "2025-03-05"
+        },
+        {
+          "name": "stake to influence company strategy.",
+          "stake_pct": null,
+          "objectives": null,
+          "as_of_date": null
+        }
+      ],
+      "source": "gemini_search.activist_presence",
+      "extraction_status": "extracted"
+    }
+  },
+  "ch6_risk_swot": {
+    "risks_from_10k": {
+      "value": [],
+      "source": "gemini_search.10k_item_1a",
+      "extraction_status": "extracted",
+      "risks": [
+        "**Customer Concentration:** A significant portion of NVIDIA's Data Center revenue comes from a limited number of customers, making them vulnerable if those customers change their AI strategy or develop their own silicon.",
+        "**U.S. Export Controls:** Restrictions on selling advanced chips like the A100 and H100, particularly to China and the Middle East, could materially affect NVIDIA's future sales.",
+        "**Competition:** The company faces intense competition in the AI infrastructure market, and if competitors shift AI strategy or build their own silicon, NVIDIA's narrative could change fast.",
+        "**R&D Spending:** Increased"
+      ],
+      "as_of_date": "2025-10-06"
+    },
+    "strengths": {
+      "value": [],
+      "source": "synthesized.from_description_and_metrics",
+      "extraction_status": "weak",
+      "reason": "Not extracted from filings, just keyword matching"
+    },
+    "weaknesses": {
+      "value": [],
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "weak",
+      "reason": "Generic synthesis, not company-specific"
+    },
+    "opportunities": {
+      "value": [],
+      "source": "synthesized.from_description",
+      "extraction_status": "weak",
+      "reason": "Generic synthesis, not company-specific"
+    }
+  },
+  "ch7_valuation_conclusion": {
+    "dcf_value_range_low": {
+      "value": null,
+      "source": "calculated.dcf_pessimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "dcf_value_range_high": {
+      "value": null,
+      "source": "calculated.dcf_optimistic",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "valuation_vs_price": {
+      "value": null,
+      "source": "calculated.fair_value_vs_current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    }
+  },
+  "ch7_conclusion": {
+    "dcf_scenario_analysis": {
+      "value": null,
+      "source": "calculated.dcf_scenarios",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "bull_case_summary": {
+      "value": null,
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "pending"
+    },
+    "bear_case_summary": {
+      "value": null,
+      "source": "synthesized.from_financial_metrics",
+      "extraction_status": "pending"
+    },
+    "neutral_outlook": {
+      "value": null,
+      "source": "synthesized.dcf_vs_current_price",
+      "extraction_status": "pending"
+    },
+    "recommendation": {
+      "value": null,
+      "source": "calculated.from_dcf_upside_downside",
+      "extraction_status": "pending"
+    }
+  }
+}

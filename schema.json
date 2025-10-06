@@ -195,6 +195,60 @@
       "unit": "ratio",
       "extraction_status": "pending"
     },
+    "roa": {
+      "value": null,
+      "source": "calculated.NetIncomeLoss / Assets",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "roe": {
+      "value": null,
+      "source": "calculated.NetIncomeLoss / StockholdersEquity",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "quick_ratio": {
+      "value": null,
+      "source": "calculated.(AssetsCurrent - InventoryNet) / LiabilitiesCurrent",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
+    "book_value_per_share": {
+      "value": null,
+      "source": "calculated.StockholdersEquity / SharesOutstanding",
+      "unit": "USD_per_share",
+      "extraction_status": "pending"
+    },
+    "working_capital": {
+      "value": null,
+      "source": "calculated.AssetsCurrent - LiabilitiesCurrent",
+      "unit": "USD",
+      "extraction_status": "pending"
+    },
+    "pb_ratio": {
+      "value": null,
+      "source": "calculated.current_price / book_value_per_share",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
+    "dividend_yield": {
+      "value": null,
+      "source": "calculated.annual_dividend / current_price",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "fcf_yield": {
+      "value": null,
+      "source": "calculated.fcf / market_cap",
+      "unit": "percentage",
+      "extraction_status": "pending"
+    },
+    "interest_coverage_ratio": {
+      "value": null,
+      "source": "calculated.EBIT / InterestExpense",
+      "unit": "ratio",
+      "extraction_status": "pending"
+    },
     "cash_and_equivalents": {
       "value": null,
       "source": "sec_xbrl_companyfacts.us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
